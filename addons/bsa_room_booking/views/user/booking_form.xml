@@ -1,0 +1,853 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="booking_form_page" name="Formulir Pengajuan Peminjaman">
+        <t t-call="website.layout">
+            <div id="wrap" class="oe_structure oe_empty bsa-portal-wrapper py-4">
+                <div class="container-xl px-3 px-lg-4 py-3" style="max-width: 1140px;">
+
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+                        <div>
+                            <div class="small fw-semibold bsa-text-cocoa mb-1">Kompleks Bumi Silih Asih (BSA) — Keuskupan Bandung</div>
+                            <h3 class="fw-bold bsa-text-espresso mb-0">Pengajuan Peminjaman Ruangan</h3>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <button type="button" class="btn bsa-btn-outline" onclick="if (window.history.length &gt; 1) { window.history.back(); } else { window.location.href = '/peminjaman/calendar'; }">
+                                ← Kembali
+                            </button>
+                            <a href="/peminjaman/calendar" class="btn bsa-btn-outline">
+                                Lihat Kalender
+                            </a>
+                        </div>
+                    </div>
+
+                    <div t-if="reorder_booking" class="alert alert-dismissible fade show border-0 rounded-4 mb-4" role="alert" style="background-color: #FFFFFF; color: #4A342A; border: 1.5px solid #B2967D !important;">
+                        <t t-if="draft_booking">
+                            <strong>Mode Edit Draft:</strong> Data pengajuan draft <strong>#<t t-esc="draft_booking.id"/> (<t t-esc="draft_booking.name"/>)</strong> telah diisikan otomatis. Silakan ganti tanggal/jam atau sesuaikan detail sebelum mengirim ulang.
+                        </t>
+                        <t t-else="">
+                            <strong>Mode Pesan Kembali:</strong> Data dari pengajuan <strong>#<t t-esc="reorder_booking.id"/> (<t t-esc="reorder_booking.name"/>)</strong> telah diisikan otomatis. Silakan sesuaikan detail atau tanggal sebelum mengirim.
+                        </t>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+
+                    <t t-if="error">
+                        <div id="bsa_booking_error_data" style="display:none;" t-att-data-msg="error_msg or 'Pastikan seluruh kolom wajib telah terisi, waktu mulai tidak berada di masa lampau, dan waktu selesai lebih besar daripada waktu mulai.'"/>
+                        <script type="text/javascript">
+                            (window.bsaQueue = window.bsaQueue || []).push(function (SwalLib) {
+                                var el = document.getElementById('bsa_booking_error_data');
+                                var msg = (el &amp;&amp; el.getAttribute('data-msg')) || 'Pengajuan peminjaman tidak dapat diproses.';
+                                var title = /bentrok|kuota/i.test(msg) ? 'Jadwal Bentrok' : 'Gagal Mengirim Pengajuan';
+                                if (!SwalLib) {
+                                    alert(title + '\n' + msg);
+                                } else {
+                                    SwalLib.fire({
+                                        icon: 'error',
+                                        title: title,
+                                        text: msg,
+                                        confirmButtonText: 'OK',
+                                        confirmButtonColor: '#4A342A'
+                                    });
+                                }
+                                if (window.history &amp;&amp; window.history.replaceState) {
+                                    var u = new URL(window.location.href);
+                                    u.searchParams.delete('error');
+                                    u.searchParams.delete('error_msg');
+                                    window.history.replaceState({}, document.title, u.pathname + u.search + u.hash);
+                                }
+                            });
+                        </script>
+                    </t>
+
+                    <form action="/peminjaman/book/submit" method="post" enctype="multipart/form-data" novalidate="novalidate">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <input type="hidden" name="draft_id" t-att-value="draft_booking.id if draft_booking else ''"/>
+                        <input type="hidden" name="save_as_draft" id="input_save_as_draft" value="0"/>
+
+                        <div class="bsa-wizard-steps" id="bsa_wizard_steps">
+                            <div class="bsa-wizard-step active" data-step="1" onclick="goToStep(1)">
+                                <span class="bsa-step-num">1</span>
+                                <span>1. Kebutuhan Ruangan &amp; Acara</span>
+                            </div>
+                            <div class="bsa-wizard-step" data-step="2" onclick="goToStep(2)">
+                                <span class="bsa-step-num">2</span>
+                                <span>2. Data Diri PIC</span>
+                            </div>
+                            <div class="bsa-wizard-step" data-step="3" onclick="goToStep(3)">
+                                <span class="bsa-step-num">3</span>
+                                <span>3. Review &amp; Konfirmasi</span>
+                            </div>
+                        </div>
+
+                        <div id="wizard_step_1">
+                        <div class="bsa-form-section">
+                            <div class="bsa-section-heading">
+                                <span>1. RINCIAN RUANGAN DAN PENGATURAN JADWAL DINAMIS</span>
+                                <span id="room_type_hint" style="display: none;">
+                                    <span id="badge_pertemuan" class="bsa-badge bsa-badge-approved" style="text-transform:none; letter-spacing:0;">Ruang Pertemuan (Per Jam)</span>
+                                    <span id="badge_hunian" class="bsa-badge bsa-badge-khaki" style="display: none; text-transform:none; letter-spacing:0;">Kamar Hunian (Per Malam)</span>
+                                </span>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-12 col-lg-5">
+                                    <label class="form-label fw-semibold small bsa-text-espresso">Detail Nama / Subjek Kegiatan <span class="text-danger">*</span></label>
+                                    <input type="text" name="name" id="main_booking_name" class="form-control bsa-input" required="required" t-att-value="reorder_booking.name if reorder_booking else ''" placeholder="Contoh: Rapat Mingguan Bidang Diakonia"/>
+                                </div>
+                                <div class="col-12 col-md-4 col-lg-2">
+                                    <label class="form-label fw-semibold small bsa-text-espresso">Jumlah Peserta <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <input type="number" name="jumlah_peserta" class="form-control bsa-input" t-att-value="reorder_booking.jumlah_peserta if reorder_booking and reorder_booking.jumlah_peserta else 1" min="1" required="required"/>
+                                        <span class="input-group-text small bg-white text-muted">Org</span>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-8 col-lg-5">
+                                    <div class="d-flex align-items-center justify-content-between mb-1">
+                                        <label class="form-label fw-semibold small bsa-text-espresso mb-0">Pilih Ruangan Fasilitas BSA <span class="text-danger">*</span></label>
+                                        <button type="button" id="btn_preview_room_info" onclick="openRoomPreviewModal()" class="btn btn-link p-0 text-decoration-none small fw-semibold" style="color: #7D5A44; font-size: 0.78rem; display: none;">
+                                            Lihat Foto &amp; Info
+                                        </button>
+                                    </div>
+                                    <div class="row g-2 mb-2">
+                                        <div class="col-6">
+                                            <select id="filter_room_tipe" class="form-select form-select-sm bsa-input" onchange="filterRoomOptions()" title="Filter Tipe Operasional">
+                                                <option value="all">Semua Tipe</option>
+                                                <option value="pertemuan">Pertemuan (per jam)</option>
+                                                <option value="hunian">Hunian (per malam)</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-6">
+                                            <select id="filter_room_lantai" class="form-select form-select-sm bsa-input" onchange="filterRoomOptions()" title="Filter Lantai">
+                                                <option value="all">Semua Lantai</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <select name="ruangan_id" id="book_ruangan_id" class="form-select bsa-input" required="required">
+                                        <option value="" disabled="disabled" t-att-selected="not selected_room_id">-- Pilih Ruangan Pertemuan atau Kamar Hunian --</option>
+                                        <optgroup label="── RUANG PERTEMUAN (SEWA PER JAM) ──">
+                                            <t t-foreach="rooms" t-as="r">
+                                                <t t-if="r.tipe_ruangan == 'pertemuan'">
+                                                    <option t-att-value="r.id" t-att-selected="r.id == selected_room_id" data-tipe="pertemuan" t-att-data-name="r.name" t-att-data-kode="r.kode or 'ROOM'" t-att-data-kapasitas="r.kapasitas or 20" t-att-data-lantai="r.lantai or 1" t-att-data-fasilitas="r.fasilitas or ''">
+                                                        <t t-esc="r.name"/> · Lt.<t t-esc="r.lantai or 1"/> · <t t-esc="r.kapasitas"/> Kursi
+                                                    </option>
+                                                </t>
+                                            </t>
+                                        </optgroup>
+                                        <optgroup label="── KAMAR HUNIAN (SEWA PER MALAM) ──">
+                                            <t t-foreach="rooms" t-as="r">
+                                                <t t-if="r.tipe_ruangan == 'hunian'">
+                                                    <option t-att-value="r.id" t-att-selected="r.id == selected_room_id" data-tipe="hunian" t-att-data-name="r.name" t-att-data-kode="r.kode or 'ROOM'" t-att-data-kapasitas="r.kapasitas_hunian or 2" t-att-data-bed="r.tipe_bed or 'Twin Bed'" t-att-data-maxunit="r.jumlah_unit or 1" t-att-data-lantai="r.lantai or 1" t-att-data-fasilitas="r.fasilitas_hunian or ''">
+                                                        <t t-esc="r.name"/> · <t t-esc="r.jumlah_unit or r.jumlah_hunian or 1"/> Kamar · <t t-if="r.lokasi"><t t-esc="r.lokasi"/> · </t>Lt.<t t-esc="r.lantai or 1"/> · <t t-esc="r.tipe_bed or 'Twin Bed'"/>
+                                                    </option>
+                                                </t>
+                                            </t>
+                                        </optgroup>
+                                    </select>
+                                    <div id="bsa_room_img_store" style="display:none;">
+                                        <t t-foreach="rooms" t-as="r">
+                                            <span t-att-id="'room_img_data_' + str(r.id)" t-att-data-src="image_data_uri(r.image) if r.image else ''"/>
+                                        </t>
+                                    </div>
+                                </div>
+
+                                <div class="col-12 col-lg-6">
+                                    <label class="form-label fw-semibold small bsa-text-espresso">Lingkup / Tingkat Kegiatan <span class="text-danger">*</span></label>
+                                    <select name="lingkup_kegiatan" id="select_lingkup_kegiatan" class="form-select bsa-input" required="required" onchange="toggleLingkupLain(this.value)">
+                                        <option value="DKP (Dewan Karya Pastoral) Keuskupan Bandung">DKP (Dewan Karya Pastoral) Keuskupan Bandung</option>
+                                        <option value="Paroki (Keuskupan Bandung)" selected="selected">Paroki (Keuskupan Bandung)</option>
+                                        <option value="Kategorial / Komisi / Kelompok (Keuskupan Bandung)">Kategorial / Komisi / Kelompok (Keuskupan Bandung)</option>
+                                        <option value="Kategorial / Umum / Ormas (Tingkat Paroki)">Kategorial / Umum / Ormas (Tingkat Paroki)</option>
+                                        <option value="Sekolah (Berbagai Tingkat)">Sekolah (Berbagai Tingkat)</option>
+                                        <option value="Seminar / Lembaga Hidup Bakti (Keuskupan Bandung)">Seminar / Lembaga Hidup Bakti (Keuskupan Bandung)</option>
+                                        <option value="Kegiatan Keuskupan di Luar Keuskupan Bandung">Kegiatan Keuskupan di Luar Keuskupan Bandung</option>
+                                        <option value="UMKM / Keluarga / Di Luar Kegiatan Pastoral">UMKM / Keluarga / Di Luar Kegiatan Pastoral</option>
+                                        <option value="Yang lain">Yang lain...</option>
+                                    </select>
+                                    <input type="text" name="lingkup_kegiatan_lain" id="input_lingkup_lain" class="form-control bsa-input mt-2" placeholder="Sebutkan lingkup / tingkat lainnya..." style="display: none;"/>
+                                </div>
+
+                                <div class="col-12 col-lg-6">
+                                    <label class="form-label fw-semibold small bsa-text-espresso d-block">Jenis Kegiatan <span class="text-danger">*</span></label>
+                                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                                        <label class="bsa-choice-pill"><input type="checkbox" name="jenis_kegiatan" value="Rapat / Pertemuan" checked="checked"/> Rapat / Pertemuan</label>
+                                        <label class="bsa-choice-pill"><input type="checkbox" name="jenis_kegiatan" value="Misa"/> Misa</label>
+                                        <label class="bsa-choice-pill"><input type="checkbox" name="jenis_kegiatan" value="Perayaan"/> Perayaan</label>
+                                        <label class="bsa-choice-pill"><input type="checkbox" name="jenis_kegiatan" value="Pembekalan / Seminar"/> Pembekalan / Seminar</label>
+                                        <label class="bsa-choice-pill"><input type="checkbox" name="jenis_kegiatan" value="Yang lain" id="cb_jenis_lain" onchange="toggleJenisLain(this.checked)"/> Lainnya</label>
+                                    </div>
+                                    <input type="text" name="jenis_kegiatan_lain" id="input_jenis_lain" class="form-control bsa-input mt-2" placeholder="Sebutkan jenis kegiatan lainnya..." style="display: none;"/>
+                                </div>
+
+                                <div id="spec_pertemuan_box" class="col-12" style="display:none;">
+                                    <label class="form-label fw-semibold small bsa-text-espresso d-block mb-2" id="layout_section_label">
+                                        Tata Letak Ruangan (Layout) <span class="text-muted fw-normal">(Pilih salah satu denah di bawah)</span>
+                                    </label>
+                                    <div class="row g-3">
+                                        <div class="col-6 col-md-3">
+                                            <label class="bsa-layout-card">
+                                                <img src="/bsa_room_booking/static/src/img/layout_1.png" alt="Layout 1" class="bsa-layout-img"/>
+                                                <div class="d-flex align-items-center gap-1 mb-1">
+                                                    <input type="radio" name="layout_ruangan" value="layout_1" style="accent-color: #4A342A;"/>
+                                                    <span class="bsa-layout-title" id="layout_title_1">Layout 1</span>
+                                                </div>
+                                                <div class="bsa-layout-desc" id="layout_desc_1">Kelas dengan 30 meja</div>
+                                            </label>
+                                        </div>
+                                        <div class="col-6 col-md-3">
+                                            <label class="bsa-layout-card">
+                                                <img src="/bsa_room_booking/static/src/img/layout_2.png" alt="Layout 2" class="bsa-layout-img"/>
+                                                <div class="d-flex align-items-center gap-1 mb-1">
+                                                    <input type="radio" name="layout_ruangan" value="layout_2" style="accent-color: #4A342A;"/>
+                                                    <span class="bsa-layout-title" id="layout_title_2">Layout 2</span>
+                                                </div>
+                                                <div class="bsa-layout-desc" id="layout_desc_2">Kursi menghadap LCD proyektor atau narasumber</div>
+                                            </label>
+                                        </div>
+                                        <div class="col-6 col-md-3">
+                                            <label class="bsa-layout-card">
+                                                <img src="/bsa_room_booking/static/src/img/layout_3.png" alt="Layout 3" class="bsa-layout-img"/>
+                                                <div class="d-flex align-items-center gap-1 mb-1">
+                                                    <input type="radio" name="layout_ruangan" value="layout_3" style="accent-color: #4A342A;"/>
+                                                    <span class="bsa-layout-title" id="layout_title_3">Layout 3</span>
+                                                </div>
+                                                <div class="bsa-layout-desc" id="layout_desc_3">2 meja + 4 kursi (total 15 set)</div>
+                                            </label>
+                                        </div>
+                                        <div class="col-6 col-md-3">
+                                            <label class="bsa-layout-card">
+                                                <img src="/bsa_room_booking/static/src/img/layout_4.png" alt="Layout 4" class="bsa-layout-img"/>
+                                                <div class="d-flex align-items-center gap-1 mb-1">
+                                                    <input type="radio" name="layout_ruangan" value="layout_4" style="accent-color: #4A342A;"/>
+                                                    <span class="bsa-layout-title" id="layout_title_4">Layout 4</span>
+                                                </div>
+                                                <div class="bsa-layout-desc" id="layout_desc_4">U-Shape</div>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div id="spec_hunian_box" class="col-12" style="display:none;">
+                                    <div class="row g-3 align-items-end">
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label fw-semibold small bsa-text-espresso">Jumlah Kamar yang Dipesan</label>
+                                            <input type="number" name="jumlah_unit" id="book_jumlah_unit" class="form-control bsa-input" value="1" min="1"/>
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label fw-semibold small bsa-text-espresso">Jumlah Orang yang Menghuni</label>
+                                            <input type="number" name="hunian_jumlah_penghuni" id="book_hunian_penghuni_direct" class="form-control bsa-input" value="1" min="1"/>
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <div class="small text-muted" id="hunian_info_box">Setiap kamar berkapasitas standar 2 orang tamu.</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div id="single_slot_container" class="col-12">
+                                    <div class="row g-3">
+                                        <div class="col-12 col-md-6">
+                                            <label class="form-label fw-semibold small bsa-text-espresso" id="label_waktu_mulai">Waktu Mulai / Check-In <span class="text-danger">*</span></label>
+                                            <input type="datetime-local" name="tanggal_mulai" id="book_tanggal_mulai" step="300" class="form-control bsa-input" required="required"/>
+                                        </div>
+                                        <div class="col-12 col-md-6">
+                                            <label class="form-label fw-semibold small bsa-text-espresso" id="label_waktu_selesai">Waktu Selesai / Check-Out <span class="text-danger">*</span></label>
+                                            <input type="datetime-local" name="tanggal_selesai" id="book_tanggal_selesai" step="300" class="form-control bsa-input" required="required"/>
+                                            <small class="text-muted" id="hint_max_jam_operasional" style="font-size: 0.74rem;">Batas waktu kegiatan ruang pertemuan maksimal hingga pukul <strong>21:30 WIB</strong>.</small>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-12 mt-4">
+                                    <div id="booking_mode_container" class="bsa-toggle-row" style="display: none;">
+                                        <div class="d-flex align-items-center justify-content-between">
+                                            <div>
+                                                <label class="form-check-label fw-semibold small bsa-text-espresso mb-0" for="check_is_recurring">Peminjaman Berulang atau Multi-Hari</label>
+                                                <div class="text-muted" style="font-size: 0.76rem;">Aktifkan apabila kegiatan berlangsung beberapa hari di jam yang sama.</div>
+                                            </div>
+                                            <div class="form-check form-switch m-0">
+                                                <input class="form-check-input" type="checkbox" name="is_recurring" value="1" id="check_is_recurring" style="width: 2.5em; height: 1.3em; cursor: pointer;"/>
+                                            </div>
+                                        </div>
+                                        <div id="recurring_slot_container" class="bsa-subpanel" style="display: none;">
+                                            <div class="row g-3 mb-3">
+                                                <div class="col-6 col-md-3">
+                                                    <label class="form-label fw-semibold small bsa-text-espresso">Tanggal Mulai</label>
+                                                    <input type="date" name="tanggal_rentang_mulai" id="rec_tanggal_mulai" class="form-control bsa-input"/>
+                                                </div>
+                                                <div class="col-6 col-md-3">
+                                                    <label class="form-label fw-semibold small bsa-text-espresso">Tanggal Selesai</label>
+                                                    <input type="date" name="tanggal_rentang_selesai" id="rec_tanggal_selesai" class="form-control bsa-input"/>
+                                                </div>
+                                                <div class="col-6 col-md-3">
+                                                    <label class="form-label fw-semibold small bsa-text-espresso">Jam Mulai Harian</label>
+                                                    <input type="time" name="jam_mulai" id="rec_jam_mulai" value="09:00" step="300" max="21:30" class="form-control bsa-input"/>
+                                                </div>
+                                                <div class="col-6 col-md-3">
+                                                    <label class="form-label fw-semibold small bsa-text-espresso">Jam Selesai Harian</label>
+                                                    <input type="time" name="jam_selesai" id="rec_jam_selesai" value="15:00" step="300" max="21:30" class="form-control bsa-input"/>
+                                                </div>
+                                            </div>
+                                            <div class="d-flex flex-wrap gap-2">
+                                                <label class="bsa-choice-pill"><input type="checkbox" name="hari_aktif" value="1"/> Senin</label>
+                                                <label class="bsa-choice-pill"><input type="checkbox" name="hari_aktif" value="2"/> Selasa</label>
+                                                <label class="bsa-choice-pill"><input type="checkbox" name="hari_aktif" value="3"/> Rabu</label>
+                                                <label class="bsa-choice-pill"><input type="checkbox" name="hari_aktif" value="4"/> Kamis</label>
+                                                <label class="bsa-choice-pill"><input type="checkbox" name="hari_aktif" value="5"/> Jumat</label>
+                                                <label class="bsa-choice-pill"><input type="checkbox" name="hari_aktif" value="6"/> Sabtu</label>
+                                                <label class="bsa-choice-pill"><input type="checkbox" name="hari_aktif" value="7"/> Minggu</label>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div id="butuh_hunian_toggle_container" class="bsa-toggle-row" style="display: none;">
+                                        <div class="d-flex align-items-center justify-content-between">
+                                            <div>
+                                                <label class="form-check-label fw-semibold small bsa-text-espresso mb-0" for="check_butuh_hunian">Tambahkan Penginapan Kamar Hunian</label>
+                                                <div class="text-muted" style="font-size: 0.76rem;">Aktifkan bila peserta, narasumber, panitia, atau driver membutuhkan kamar menginap.</div>
+                                            </div>
+                                            <div class="form-check form-switch m-0">
+                                                <input class="form-check-input" type="checkbox" name="butuh_hunian" value="1" id="check_butuh_hunian" onchange="toggleHunianExtraBox(this.checked)" style="width: 2.5em; height: 1.3em; cursor: pointer;"/>
+                                            </div>
+                                        </div>
+                                        <div id="hunian_extra_box" class="bsa-subpanel p-3 rounded-3 border mt-2" style="display: none; background-color: #FAF7F2; border-color: #D7C9B8 !important;">
+                                            <div class="row g-2">
+                                                <div class="col-12 col-md-4">
+                                                    <label class="form-label fw-semibold small bsa-text-espresso">Tipe Kamar Hunian</label>
+                                                    <select name="hunian_ruangan_id" id="select_hunian_ruangan_main" class="form-select bsa-input" style="padding-right: 2.25rem !important;">
+                                                        <option value="">-- Pilih Kamar Hunian --</option>
+                                                        <t t-foreach="rooms" t-as="hr">
+                                                            <t t-if="hr.tipe_ruangan == 'hunian'">
+                                                                <option t-att-value="hr.id"
+                                                                        t-att-data-max-kamar="hr.jumlah_unit or hr.jumlah_hunian or 1"
+                                                                        t-att-data-kap-per-kamar="hr.kapasitas_hunian or 2">
+                                                                    <t t-esc="hr.name"/> · <t t-esc="hr.jumlah_unit or hr.jumlah_hunian or 1"/> Kamar · <t t-if="hr.lokasi"><t t-esc="hr.lokasi"/> · </t>Lt.<t t-esc="hr.lantai or 1"/> · <t t-esc="hr.tipe_bed or 'Twin Bed'"/>
+                                                                </option>
+                                                            </t>
+                                                        </t>
+                                                    </select>
+                                                </div>
+                                                <div class="col-6 col-md-2">
+                                                    <label class="form-label fw-semibold small bsa-text-espresso">Jumlah Kamar</label>
+                                                    <input type="number" name="hunian_jumlah_kamar" id="input_hunian_jumlah_kamar_main" class="form-control bsa-input" value="1" min="1"/>
+                                                </div>
+                                                <div class="col-6 col-md-2">
+                                                    <label class="form-label fw-semibold small bsa-text-espresso">Penghuni</label>
+                                                    <input type="number" name="hunian_jumlah_penghuni" id="book_hunian_penghuni_extra" class="form-control bsa-input" value="1" min="1"/>
+                                                </div>
+                                                <div class="col-12 col-md-2">
+                                                    <label class="form-label fw-semibold small bsa-text-espresso">Check-In</label>
+                                                    <input type="datetime-local" name="hunian_checkin" id="input_hunian_checkin" step="300" class="form-control bsa-input"/>
+                                                </div>
+                                                <div class="col-12 col-md-2">
+                                                    <label class="form-label fw-semibold small bsa-text-espresso">Check-Out</label>
+                                                    <input type="datetime-local" name="hunian_checkout" id="input_hunian_checkout" step="300" class="form-control bsa-input"/>
+                                                </div>
+                                            </div>
+                                            <div id="extra_hunian_rows_container" class="d-flex flex-column gap-2 mt-3"></div>
+                                            <div class="mt-3 pt-3 border-top d-flex flex-wrap align-items-center gap-2" style="border-color: #DFD3C3 !important;">
+                                                <button type="button" class="btn btn-sm bsa-btn-outline" style="background-color: #FFFFFF;" onclick="addExtraHunianRow()">
+                                                    + Tambah Kamar Hunian Lain
+                                                </button>
+                                                <span class="small text-muted">Tambahkan tipe/lantai kamar hunian lain untuk acara yang sama ini.</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="bsa-toggle-row">
+                                        <div id="extra_bookings_container" class="d-flex flex-column gap-3 mb-2"></div>
+                                        <div class="d-flex flex-wrap align-items-center gap-3">
+                                            <button type="button" class="btn bsa-btn-outline" onclick="addExtraBookingItem()">
+                                                Tambah Peminjaman Lain
+                                            </button>
+                                            <span class="small text-muted">Tambahkan ruangan atau jadwal sesi lain dalam satu pengajuan ini.</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="bsa-toggle-row">
+                                        <div class="d-flex align-items-center justify-content-between">
+                                            <div>
+                                                <label class="form-check-label fw-semibold small bsa-text-espresso mb-0" for="check_ada_gladi">Jadwal Gladi Resik / Persiapan / Dekorasi</label>
+                                                <div class="text-muted" style="font-size: 0.76rem;">Aktifkan bila memerlukan waktu persiapan atau dekorasi sebelum acara dimulai.</div>
+                                            </div>
+                                            <div class="form-check form-switch m-0">
+                                                <input class="form-check-input" type="checkbox" name="ada_gladi" value="1" id="check_ada_gladi" t-att-checked="'checked' if (reorder_booking and reorder_booking.gladi_mulai) else None" onchange="toggleGladiInputs(this.checked)" style="width: 2.5em; height: 1.3em; cursor: pointer;"/>
+                                            </div>
+                                        </div>
+                                        <div id="gladi_inputs_box" class="bsa-subpanel row g-3" style="display: none;">
+                                            <div class="col-12 col-md-6">
+                                                <label class="form-label fw-semibold small bsa-text-espresso">Waktu Mulai Gladi / Persiapan</label>
+                                                <input type="datetime-local" name="gladi_mulai" id="input_gladi_mulai" step="300" class="form-control bsa-input"/>
+                                            </div>
+                                            <div class="col-12 col-md-6">
+                                                <label class="form-label fw-semibold small bsa-text-espresso">Waktu Selesai Gladi / Persiapan</label>
+                                                <input type="datetime-local" name="gladi_selesai" id="input_gladi_selesai" step="300" class="form-control bsa-input"/>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="bsa-toggle-row">
+                                        <label class="form-label fw-semibold small bsa-text-espresso d-block mb-1">Transportasi yang Digunakan</label>
+                                        <p class="small text-muted mb-2" style="font-size: 0.78rem;">
+                                            Info parkir: BSA <strong>tidak memfasilitasi parkir BUS</strong>. Rekomendasi parkir bus: <strong>Bapak Slamet (0821-1600-6017)</strong> sebelum Atmosphere Cafe (<a href="https://bit.ly/parkirbusjalanlengkong" target="_blank" class="text-decoration-underline">lokasi</a>).
+                                        </p>
+                                        <div class="d-flex flex-wrap gap-2">
+                                            <label class="bsa-choice-pill"><input type="checkbox" name="transportasi" value="Medium Bus (utk 23-35 org)"/> Medium Bus (23-35 org)</label>
+                                            <label class="bsa-choice-pill"><input type="checkbox" name="transportasi" value="Big Bus (utk 40-59 org)"/> Big Bus (40-59 org)</label>
+                                            <label class="bsa-choice-pill"><input type="checkbox" name="transportasi" value="Mobil"/> Mobil</label>
+                                            <label class="bsa-choice-pill"><input type="checkbox" name="transportasi" value="Motor"/> Motor</label>
+                                            <label class="bsa-choice-pill"><input type="checkbox" name="transportasi" value="Ojek Online"/> Ojek Online</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bsa-form-section">
+                            <div class="bsa-section-heading">
+                                <span>2. KEBUTUHAN LITURGI, REKOMENDASI, DAN BERKAS PENUNJANG</span>
+                            </div>
+
+                            <div class="bsa-toggle-row">
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <div>
+                                        <label class="form-check-label fw-semibold small bsa-text-espresso mb-0" for="check_ada_misa">Memerlukan Perayaan Ekaristi (Misa Kudus)</label>
+                                        <div class="text-muted" style="font-size: 0.76rem;">Matikan saklar ini jika acara tidak memerlukan perayaan Misa.</div>
+                                    </div>
+                                    <div class="form-check form-switch m-0">
+                                        <input class="form-check-input" type="checkbox" name="ada_misa" value="1" id="check_ada_misa" t-att-checked="'checked' if (not reorder_booking or reorder_booking.ada_misa) else None" onchange="toggleMisaInputs(this.checked)" style="width: 2.5em; height: 1.3em; cursor: pointer;"/>
+                                    </div>
+                                </div>
+                                <div id="misa_inputs_box" class="bsa-subpanel row g-3">
+                                    <div class="col-12 col-md-4">
+                                        <label class="form-label fw-semibold small bsa-text-espresso">Jadwal Waktu Misa <span class="text-danger">*</span></label>
+                                        <input type="datetime-local" name="waktu_misa" id="input_waktu_misa" step="300" class="form-control bsa-input" required="required"/>
+                                    </div>
+                                    <div class="col-12 col-md-4">
+                                        <label class="form-label fw-semibold small bsa-text-espresso">Nama Pastor Pemimpin Misa <span class="text-danger">*</span></label>
+                                        <input type="text" name="nama_pastor" id="input_nama_pastor" class="form-control bsa-input" t-att-value="reorder_booking.nama_pastor if reorder_booking else ''" placeholder="Contoh: Romo Paroki / Pastor Rekan" required="required"/>
+                                    </div>
+                                    <div class="col-12 col-md-4">
+                                        <label class="form-label fw-semibold small bsa-text-espresso">Ruangan / Lokasi Misa <span class="text-danger">*</span></label>
+                                        <select name="tempat_misa" id="input_tempat_misa" class="form-select bsa-input" required="required">
+                                            <option value="">-- Pilih Ruangan (Master Ruangan) --</option>
+                                            <t t-foreach="misa_rooms or rooms" t-as="mr">
+                                                <option t-att-value="'%s - Lt.%s' % (mr.name, mr.lantai or 1)">
+                                                    <t t-esc="mr.name"/> - Lt.<t t-esc="mr.lantai or 1"/>
+                                                </option>
+                                            </t>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bsa-toggle-row">
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <div>
+                                        <label class="form-check-label fw-semibold small bsa-text-espresso mb-0" for="check_ada_katering">Koordinasi Layanan Katering atau Konsumsi</label>
+                                        <div class="text-muted" style="font-size: 0.76rem;">Matikan saklar ini jika acara tidak memiliki konsumsi. Silakan hubungi kontak WhatsApp: Chyntia 085722212210.</div>
+                                    </div>
+                                    <div class="form-check form-switch m-0">
+                                        <input class="form-check-input" type="checkbox" name="ada_katering" value="1" id="check_ada_katering" t-att-checked="'checked' if (not reorder_booking or reorder_booking.ada_katering) else None" onchange="toggleKateringHint(this.checked)" style="width: 2.5em; height: 1.3em; cursor: pointer;"/>
+                                    </div>
+                                </div>
+                                <div id="katering_hint_box" class="bsa-subpanel">
+                                    <div class="row g-3">
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label fw-semibold small bsa-text-espresso">Catering dari? <span class="text-danger">*</span></label>
+                                            <select name="sumber_katering" id="input_sumber_katering" class="form-select bsa-input" required="required">
+                                                <option value="catering_bsa">Catering BSA</option>
+                                                <option value="catering_luar">Catering diluar BSA / Mengurus Sendiri</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label fw-semibold small bsa-text-espresso">Jenis Penyajian Konsumsi</label>
+                                            <div class="d-flex flex-wrap gap-2 mt-1">
+                                                <label class="bsa-choice-pill"><input type="checkbox" name="jenis_penyajian_konsumsi" value="Prasmanan"/> Prasmanan</label>
+                                                <label class="bsa-choice-pill"><input type="checkbox" name="jenis_penyajian_konsumsi" value="Box/Bento/Dus/Kemasan"/> Box / Bento / Dus</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label fw-semibold small bsa-text-espresso">Kategori Konsumsi</label>
+                                            <div class="d-flex flex-wrap gap-2 mt-1">
+                                                <label class="bsa-choice-pill"><input type="checkbox" name="kategori_konsumsi" value="Snack"/> Snack</label>
+                                                <label class="bsa-choice-pill"><input type="checkbox" name="kategori_konsumsi" value="Makan Berat"/> Makan Berat</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-md-6">
+                                            <label class="form-label fw-semibold small bsa-text-espresso">Tempat Penyajian Konsumsi <span class="text-danger">*</span></label>
+                                            <select name="tempat_konsumsi" id="input_tempat_konsumsi" class="form-select bsa-input" required="required">
+                                                <option value="">-- Pilih Ruangan (Master Ruangan) --</option>
+                                                <t t-foreach="konsumsi_rooms or rooms" t-as="kr">
+                                                    <option t-att-value="'%s - Lt.%s' % (kr.name, kr.lantai or 1)">
+                                                        <t t-esc="kr.name"/> - Lt.<t t-esc="kr.lantai or 1"/>
+                                                    </option>
+                                                </t>
+                                            </select>
+                                        </div>
+                                        <div class="col-12 col-md-6">
+                                            <label class="form-label fw-semibold small bsa-text-espresso">Catatan Jadwal Saji / Rincian Konsumsi <span class="text-danger">*</span></label>
+                                            <input type="text" name="catatan_konsumsi" id="input_catatan_konsumsi" class="form-control bsa-input" t-att-value="reorder_booking.catatan_konsumsi if reorder_booking else ''" placeholder="Contoh: Snack pagi jam 09.30 &amp; Makan siang 12.00" required="required"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bsa-toggle-row">
+                                <label class="form-label fw-semibold small bsa-text-espresso d-block mb-1">Permintaan Tambahan Sarana dan Prasarana (Sarpras)</label>
+                                <div class="small text-muted mb-2">Centang fasilitas yang diperlukan untuk mengisi jumlah unitnya:</div>
+
+                                <div class="d-flex flex-wrap gap-2 mb-3">
+                                    <t t-foreach="facilities_all" t-as="fac">
+                                        <div t-if="fac.total_stok == 0 or fac.stok_tersedia_terpisah &gt; 0" class="bsa-choice-pill d-inline-flex align-items-center gap-1">
+                                            <label class="d-inline-flex align-items-center gap-1 m-0" style="cursor: pointer;">
+                                                <input type="checkbox" class="sarpras-fac-toggle" t-att-data-fac-id="fac.id" onchange="toggleSarprasQty(this)"/>
+                                                <span class="text-lowercase"><t t-esc="fac.name"/></span>
+                                            </label>
+                                            <input type="number"
+                                                   t-attf-name="fasilitas_qty_#{fac.id}"
+                                                   t-attf-id="input_fasilitas_qty_#{fac.id}"
+                                                   t-att-data-fac-name="fac.name"
+                                                   min="1"
+                                                   t-att-max="fac.stok_tersedia_terpisah if fac.total_stok &gt; 0 else None"
+                                                   value="0"
+                                                   disabled="disabled"
+                                                   onclick="event.stopPropagation();"
+                                                   t-att-title="'Stok tersedia dipinjam terpisah: ' + str(fac.stok_tersedia_terpisah)"
+                                                   style="display: none; width: 58px; padding: 1px 6px; margin-left: 4px; font-size: 0.78rem; border: 1px solid #D7C9B8; border-radius: 6px; background: #FFFFFF; color: #4A342A; text-align: center;"/>
+                                        </div>
+                                    </t>
+                                    <label class="bsa-choice-pill"><input type="checkbox" name="sarpras_tambahan" value="Yang lain" id="cb_sarpras_lain" onchange="toggleSarprasLain(this.checked)"/> Permintaan Lainnya</label>
+                                </div>
+
+                                <input type="text" name="sarpras_lain" id="input_sarpras_lain" class="form-control bsa-input mb-3" placeholder="Sebutkan kebutuhan sarpras lainnya..." style="display: none;"/>
+
+                                <div>
+                                    <label class="form-label fw-semibold small bsa-text-espresso">Catatan Tambahan untuk Kebutuhan Sarpras</label>
+                                    <input type="text" name="catatan_sarpras" class="form-control bsa-input" t-att-value="reorder_booking.catatan_sarpras if reorder_booking else ''" placeholder="Misal: Posisi sofa di depan panggung, butuh 2 spidol whiteboard..."/>
+                                </div>
+                            </div>
+
+                            <div class="bsa-toggle-row">
+                                <label class="form-label fw-semibold small bsa-text-espresso d-block mb-2">Status Afiliasi Kegiatan</label>
+                                <div class="d-flex flex-wrap gap-2 mb-3">
+                                    <label class="bsa-choice-pill">
+                                        <input type="radio" name="is_kegiatan_pastoral" value="1" t-att-checked="'checked' if (not reorder_booking or reorder_booking.is_kegiatan_pastoral) else None" onchange="togglePastoralDocs(true)"/>
+                                        <span>Kegiatan Pastoral Keuskupan Bandung</span>
+                                    </label>
+                                    <label class="bsa-choice-pill">
+                                        <input type="radio" name="is_kegiatan_pastoral" value="0" t-att-checked="'checked' if (reorder_booking and not reorder_booking.is_kegiatan_pastoral) else None" onchange="togglePastoralDocs(false)"/>
+                                        <span>Kegiatan Non-Pastoral / Komunitas Umum</span>
+                                    </label>
+                                </div>
+
+                                <div class="row g-3">
+                                    <div class="col-12 col-md-6">
+                                        <label class="form-label fw-semibold small bsa-text-espresso">Nama Pemberi Rekomendasi <span class="text-danger">*</span></label>
+                                        <input type="text" name="nama_rekomendasi" required="required" class="form-control bsa-input" t-att-value="reorder_booking.nama_rekomendasi if reorder_booking else ''" placeholder="Contoh: Pastor Paroki / Ketua Komisi"/>
+                                    </div>
+                                    <div class="col-12 col-md-6">
+                                        <label class="form-label fw-semibold small bsa-text-espresso">Jabatan Pemberi Rekomendasi <span class="text-danger">*</span></label>
+                                        <input type="text" name="jabatan_rekomendasi" required="required" class="form-control bsa-input" t-att-value="reorder_booking.jabatan_rekomendasi if reorder_booking else ''" placeholder="Pastor Paroki / Ketua Komisi"/>
+                                    </div>
+                                </div>
+
+                                <div id="docs_upload_box" class="bsa-subpanel row g-3" style="display:none;">
+                                    <div class="col-12">
+                                        <span class="bsa-badge bsa-badge-pending">Wajib Khusus Kegiatan Non-Pastoral</span>
+                                    </div>
+                                    <div class="col-12 col-md-6">
+                                        <label class="form-label small fw-semibold bsa-text-espresso">Unggah Surat Rekomendasi Resmi</label>
+                                        <input type="file" name="surat_rekomendasi" required="required" class="form-control bsa-input" accept=".pdf,image/*"/>
+                                        <small class="text-muted" style="font-size:0.72rem;">Surat bertanda tangan pimpinan paroki/lembaga (PDF/JPG).</small>
+                                    </div>
+                                    <div class="col-12 col-md-6">
+                                        <label class="form-label small fw-semibold bsa-text-espresso">Unggah Profil Komunitas / Proposal</label>
+                                        <input type="file" name="profil_komunitas" required="required"  class="form-control bsa-input" accept=".pdf,image/*"/>
+                                        <small class="text-muted" style="font-size:0.72rem;">Profil ringkas atau proposal kegiatan resmi (PDF/JPG).</small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bsa-toggle-row">
+                                <label class="form-label fw-semibold small bsa-text-espresso">Deskripsi Acara dan Catatan Tambahan</label>
+                                <textarea name="alasan" id="input_alasan" rows="3" class="form-control bsa-input" placeholder="Jelaskan secara singkat susunan acara atau kebutuhan teknis khusus..."><t t-esc="reorder_booking.alasan if reorder_booking and reorder_booking.alasan else ''"/></textarea>
+                            </div>
+                        </div>
+
+                            <div class="d-flex flex-wrap justify-content-end gap-2 mb-4">
+                                <button t-if="not is_guest" type="button" class="btn bsa-btn-outline px-4 py-2" onclick="saveAsDraftNow()">
+                                    Simpan sebagai Draft
+                                </button>
+                                <button type="button" class="btn bsa-btn-primary px-4 py-2" onclick="goToStep(2)">
+                                    Lanjut →
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="wizard_step_2" style="display: none;">
+                            <div class="bsa-form-section">
+                                <div class="bsa-section-heading">
+                                    <span>DATA PEMOHON DAN PENANGGUNG JAWAB (PIC)</span>
+                                    <t t-if="not is_guest">
+                                        <span class="bsa-badge bsa-badge-approved" style="font-size:0.74rem; text-transform:none; letter-spacing:0;">Otomatis dari Profil: <t t-esc="user.name"/></span>
+                                    </t>
+                                    <t t-else="">
+                                        <span class="bsa-badge bsa-badge-pending" style="font-size:0.74rem; text-transform:none; letter-spacing:0;">Pemohon Tamu (Guest)</span>
+                                    </t>
+                                </div>
+
+                                <div class="row g-3">
+                                    <t t-if="not is_guest">
+                                        <div class="col-12">
+                                            <div class="small text-muted mb-1">
+                                                Data akun diambil otomatis dari profil Anda. Silakan sesuaikan nomor kontak atau organisasi jika perlu.
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label fw-semibold small bsa-text-espresso">Nama PIC / Pemesan</label>
+                                            <input type="text" id="pic_nama_akun" class="form-control bsa-input bsa-readonly-input" readonly="readonly" t-att-value="user.name"/>
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label fw-semibold small bsa-text-espresso">Email Akun</label>
+                                            <input type="email" id="pic_email_akun" class="form-control bsa-input bsa-readonly-input" readonly="readonly" t-att-value="user.login"/>
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label fw-semibold small bsa-text-espresso">Nomor Telepon / WhatsApp <span class="text-danger">*</span></label>
+                                            <input type="tel" name="phone" id="pic_phone" class="form-control bsa-input" placeholder="081234567890" t-att-value="(reorder_booking.kontak_peminjam if reorder_booking and reorder_booking.kontak_peminjam else user.phone) or ''" required="required"/>
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label fw-semibold small bsa-text-espresso">Nama Komunitas / Asal Paroki <span class="text-danger">*</span></label>
+                                            <input type="text" name="organization" id="pic_org" class="form-control bsa-input" placeholder="Contoh: Paroki St. Laurentius / OMK" t-att-value="user.organization or ''" required="required"/>
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label fw-semibold small bsa-text-espresso">Jabatan Pemesan <span class="text-danger">*</span></label>
+                                            <input type="text" name="jabatan" id="pic_jabatan" class="form-control bsa-input" placeholder="Contoh: Ketua Seksi / Sekretaris" t-att-value="user.jabatan or ''" required="required"/>
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label fw-semibold small bsa-text-espresso">Alamat Komunitas / Domisili <span class="text-danger">*</span></label>
+                                            <input type="text" name="alamat" id="pic_alamat" class="form-control bsa-input" placeholder="Alamat lengkap komunitas atau sekretariat" t-att-value="user.alamat or ''" required="required"/>
+                                        </div>
+                                        <div class="col-12">
+                                            <t t-if="not user.image_1920">
+                                                <label class="form-label fw-semibold small bsa-text-espresso">Foto Diri / Profil PIC <span class="text-danger">*</span></label>
+                                                <input type="file" name="image_file" id="pic_image_file" accept="image/*" class="form-control bsa-input" required="required"/>
+                                                <div class="small text-muted mt-1">Foto profil Anda belum diisi. Mohon unggah foto diri tampak depan dengan wajah &amp; mata terlihat jelas.</div>
+                                            </t>
+                                            <t t-else="">
+                                                <div class="small text-muted">
+                                                    Foto diri sudah tersimpan di profil akun Anda.
+                                                </div>
+                                            </t>
+                                        </div>
+                                    </t>
+
+                                    <t t-else="">
+                                        <div class="col-12">
+                                            <p class="small text-muted mb-1">
+                                                Mengajukan sebagai tamu tanpa akun. Sudah punya akun BSA? <a href="/web/login?redirect=/peminjaman/book" class="fw-bold bsa-text-espresso text-decoration-underline">Masuk di sini</a> agar data terisi otomatis.
+                                            </p>
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label fw-semibold small bsa-text-espresso">Nama Lengkap PIC Tamu <span class="text-danger">*</span></label>
+                                            <input type="text" name="guest_name" id="pic_guest_name" class="form-control bsa-input" required="required" placeholder="Nama lengkap penanggung jawab"/>
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label fw-semibold small bsa-text-espresso">Nomor WhatsApp Aktif <span class="text-danger">*</span></label>
+                                            <input type="tel" name="phone" id="pic_phone" class="form-control bsa-input" required="required" placeholder="Contoh: 081234567890"/>
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label fw-semibold small bsa-text-espresso">Asal Paroki / Komunitas</label>
+                                            <input type="text" name="guest_organization" id="pic_guest_org" required="required" class="form-control bsa-input" placeholder="Paroki / Lembaga / Komunitas"/>
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label fw-semibold small bsa-text-espresso">Jabatan Dalam Komunitas</label>
+                                            <input type="text" name="guest_jabatan" id="pic_guest_jabatan" required="required" class="form-control bsa-input" placeholder="Ketua Seksi / Koordinator"/>
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label fw-semibold small bsa-text-espresso">Lingkup Afiliasi</label>
+                                            <select name="guest_scope" id="pic_guest_scope" class="form-select bsa-input">
+                                                <option value="pastoral">Pastoral Keuskupan</option>
+                                                <option value="umum">Umum / Eksternal</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-12">
+                                            <label class="form-label fw-semibold small bsa-text-espresso">Alamat Domisili / Sekretariat</label>
+                                            <input type="text" name="guest_alamat" id="pic_guest_alamat" class="form-control bsa-input" placeholder="Alamat lengkap domisili atau sekretariat"/>
+                                        </div>
+                                        <div class="col-12">
+                                            <label class="form-label fw-semibold small bsa-text-espresso">Foto Diri PIC <span class="text-danger">*</span></label>
+                                            <input type="file" name="image_file" id="pic_image_file" accept="image/*" class="form-control bsa-input" required="required"/>
+                                            <div class="small text-muted mt-1">Unggah foto diri tampak depan dengan wajah &amp; mata terlihat jelas untuk identifikasi saat pengambilan kunci/ruangan.</div>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <button type="button" class="btn bsa-btn-outline px-4 py-2" onclick="goToStep(1)">
+                                    ← Kembali
+                                </button>
+                                <button type="button" class="btn bsa-btn-primary px-4 py-2" onclick="goToStep(3)">
+                                    Lanjut →
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="wizard_step_3" style="display: none;">
+                            <div class="row g-4 mb-4">
+                                <div class="col-12 col-lg-8">
+                                    <div class="bsa-form-section mb-0">
+                                        <div class="bsa-section-heading">
+                                            <div>
+                                                <div style="font-size: 1.1rem;">Review &amp; Konfirmasi</div>
+                                                <div class="small fw-normal text-muted" style="text-transform: none; letter-spacing: 0;">Mohon periksa kembali seluruh detail peminjaman Anda sebelum dikirim.</div>
+                                            </div>
+                                        </div>
+
+                                        <div class="bsa-review-group">
+                                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                                <strong class="bsa-text-espresso">Penanggung Jawab (PIC)</strong>
+                                                <button type="button" class="btn btn-sm bsa-btn-outline py-1 px-2" onclick="goToStep(2)">Ubah</button>
+                                            </div>
+                                            <div class="row g-3">
+                                                <div class="col-6">
+                                                    <div class="bsa-review-label">NAMA LENGKAP / JABATAN</div>
+                                                    <div class="fw-semibold bsa-text-espresso" id="rev_pic_name">-</div>
+                                                </div>
+                                                <div class="col-6">
+                                                    <div class="bsa-review-label">ORGANISASI / PAROKI</div>
+                                                    <div class="fw-semibold bsa-text-espresso" id="rev_pic_org">-</div>
+                                                </div>
+                                                <div class="col-6">
+                                                    <div class="bsa-review-label">NOMOR WHATSAPP</div>
+                                                    <div class="fw-semibold bsa-text-espresso" id="rev_pic_phone">-</div>
+                                                </div>
+                                                <div class="col-6">
+                                                    <div class="bsa-review-label">EMAIL</div>
+                                                    <div class="fw-semibold bsa-text-espresso" id="rev_pic_meta">-</div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="bsa-review-group">
+                                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                                <strong class="bsa-text-espresso">Detail Acara &amp; Kebutuhan</strong>
+                                                <button type="button" class="btn btn-sm bsa-btn-outline py-1 px-2" onclick="goToStep(1)">Ubah</button>
+                                            </div>
+                                            <div class="row g-3">
+                                                <div class="col-6">
+                                                    <div class="bsa-review-label">NAMA ACARA</div>
+                                                    <div class="fw-semibold bsa-text-espresso" id="rev_event_name">-</div>
+                                                </div>
+                                                <div class="col-6">
+                                                    <div class="bsa-review-label">JENIS KEGIATAN</div>
+                                                    <div class="fw-semibold bsa-text-espresso" id="rev_event_type">-</div>
+                                                </div>
+                                                <div class="col-6">
+                                                    <div class="bsa-review-label">ESTIMASI PESERTA</div>
+                                                    <div class="fw-semibold bsa-text-espresso" id="rev_event_pax">-</div>
+                                                </div>
+                                                <div class="col-6">
+                                                    <div class="bsa-review-label">KEBUTUHAN HUNIAN</div>
+                                                    <div class="fw-semibold bsa-text-espresso" id="rev_hunian">-</div>
+                                                </div>
+                                                <div class="col-12" id="rev_extras_wrap">
+                                                    <div class="bsa-review-label">MISA, KONSUMSI &amp; SARPRAS</div>
+                                                    <div class="small bsa-text-espresso" id="rev_extras">-</div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="bsa-review-group">
+                                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                                <strong class="bsa-text-espresso">Ruangan &amp; Jadwal</strong>
+                                                <button type="button" class="btn btn-sm bsa-btn-outline py-1 px-2" onclick="goToStep(1)">Ubah</button>
+                                            </div>
+                                            <div id="rev_rooms_list" class="d-flex flex-column gap-2"></div>
+                                        </div>
+
+                                        <div class="bsa-review-group">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <strong class="bsa-text-espresso">Berkas Penunjang</strong>
+                                                <button type="button" class="btn btn-sm bsa-btn-outline py-1 px-2" onclick="goToStep(1)">Ubah</button>
+                                            </div>
+                                            <div class="small text-muted" id="rev_docs">Tidak ada berkas yang diunggah.</div>
+                                        </div>
+
+                                        <t t-if="not is_guest">
+                                            <div class="p-3 rounded-3 mt-3" style="background-color: #FAF7F2; border: 1px solid #D7C9B8;">
+                                                <label class="d-flex align-items-start gap-2 mb-0 small bsa-text-espresso" style="cursor: pointer;">
+                                                    <input type="checkbox" name="save_to_profile" value="1" id="cb_save_to_profile"
+                                                           t-att-checked="'checked' if (not user.phone or not user.organization or not user.jabatan or not user.alamat or not user.image_1920) else None"
+                                                           style="width: 18px; height: 18px; accent-color: #4A342A; margin-top: 2px; flex-shrink: 0;"/>
+                                                    <span>
+                                                        <strong>Simpan data diri ke profil saya?</strong>
+                                                        <span class="d-block text-muted" style="font-size: 0.78rem;">
+                                                            Centang agar nomor kontak, organisasi, jabatan, alamat, dan foto diri langsung tersimpan ke profil akun Anda.
+                                                        </span>
+                                                    </span>
+                                                </label>
+                                            </div>
+                                        </t>
+
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-4 mt-3 border-top">
+                                            <button type="button" class="btn bsa-btn-outline px-4 py-2" onclick="goToStep(2)">
+                                                ← Kembali
+                                            </button>
+                                            <div class="d-flex flex-wrap align-items-center gap-3">
+                                                <label class="d-inline-flex align-items-center gap-2 small fw-semibold bsa-text-espresso mb-0" style="cursor: pointer;">
+                                                    <input type="checkbox" id="cb_accuracy_confirmed" style="width: 18px; height: 18px; accent-color: #4A342A;"/>
+                                                    DATA SUDAH BENAR
+                                                </label>
+                                                <button type="submit" class="btn bsa-btn-primary px-4 py-2">
+                                                    Konfirmasi &amp; Ajukan Peminjaman ▶
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-12 col-lg-4">
+                                    <div class="bsa-form-section p-4 mb-3" style="background-color: #FAF7F2;">
+                                        <div class="small fw-bold bsa-text-espresso mb-1">PROSES PENGAJUAN</div>
+                                        <div class="small text-muted">Pengajuan Anda akan ditinjau oleh Admin Fasilitas Keuskupan. Status persetujuan dapat dipantau langsung melalui portal atau WhatsApp.</div>
+                                    </div>
+                                    <div class="bsa-form-section p-4 mb-3">
+                                        <div class="fw-bold bsa-text-espresso mb-2">Butuh Bantuan?</div>
+                                        <div class="small text-muted mb-2">Anda dapat menghubungi BSA melalui:</div>
+                                        <div class="small text-muted d-flex flex-column gap-1 mb-3">
+                                            <div>☎️ <strong>022-42826277</strong> (Pkl. 08:30–21:30, <em>setiap hari</em>)</div>
+                                            <div>☎️ <strong>022-42826065</strong> (Pkl. 08:30–21:30, <em>setiap hari</em>)</div>
+                                            <div>💬 <strong>0812-8595-3838</strong> (<em>WA hanya pesan teks/chat</em>, Senin–Jumat 08:30–15:00)</div>
+                                        </div>
+                                        <div class="small bsa-text-espresso">Sekretariat BSA</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div t-if="reorder_booking" id="reorder_data_bridge" style="display:none;"
+                             t-att-data-is-draft="'1' if draft_booking else '0'"
+                             t-att-data-tanggal-mulai="reorder_booking.tanggal_mulai.strftime('%Y-%m-%dT%H:%M') if reorder_booking.tanggal_mulai else ''"
+                             t-att-data-tanggal-selesai="reorder_booking.tanggal_selesai.strftime('%Y-%m-%dT%H:%M') if reorder_booking.tanggal_selesai else ''"
+                             t-att-data-lingkup="reorder_booking.lingkup_kegiatan or ''"
+                             t-att-data-jenis="reorder_booking.jenis_kegiatan or ''"
+                             t-att-data-layout="reorder_booking.layout_ruangan or ''"
+                             t-att-data-transport="reorder_booking.transportasi or ''"
+                             t-att-data-sarpras="reorder_booking.sarpras_tambahan or ''"
+                             t-att-data-sumber-katering="reorder_booking.sumber_katering or ''"
+                             t-att-data-penyajian="reorder_booking.jenis_penyajian_konsumsi or ''"
+                             t-att-data-kat-konsumsi="reorder_booking.kategori_konsumsi or ''"
+                             t-att-data-konsumsi="reorder_booking.tempat_konsumsi or ''"
+                             t-att-data-butuh-hunian="'1' if reorder_booking.butuh_hunian else '0'"
+                             t-att-data-hunian-room="reorder_booking.hunian_ruangan_id.id if reorder_booking.hunian_ruangan_id else ''"
+                             t-att-data-hunian-kamar="reorder_booking.hunian_jumlah_kamar or 1"
+                             t-att-data-hunian-penghuni="reorder_booking.hunian_jumlah_penghuni or 1"
+                             t-att-data-unit="reorder_booking.jumlah_unit or 1"/>
+                    </form>
+
+                </div>
+            </div>
+        </t>
+    </template>
+
+</odoo>

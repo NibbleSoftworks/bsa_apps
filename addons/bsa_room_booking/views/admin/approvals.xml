@@ -1,0 +1,354 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="admin_approvals_template" name="BSA Admin Portal Approvals">
+        <t t-call="website.layout">
+            <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css"/>
+            <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.bootstrap5.min.css"/>
+            <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+            <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+            <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
+            <script src="https://cdn.datatables.net/buttons/2.4.2/js/dataTables.buttons.min.js"></script>
+            <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.bootstrap5.min.js"></script>
+            <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+            <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+            <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+            <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.html5.min.js"></script>
+            <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.print.min.js"></script>
+
+            <div class="bsa-admin-shell">
+                <t t-call="bsa_room_booking.admin_portal_sidebar"/>
+
+                <main class="bsa-admin-content">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 gap-2">
+                        <div>
+                            <h4 class="fw-bold bsa-text-espresso mb-1">Daftar Pengajuan &amp; Persetujuan</h4>
+                            <p class="text-muted small mb-0">Verifikasi berkas, periksa ketersediaan ruangan, dan kelola status permohonan.</p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="/my/admin/approvals?status=to_approve" t-attf-class="bsa-filter-btn #{'active' if current_status == 'to_approve' else ''}">
+                                Menunggu (<t t-esc="counts['to_approve']"/>)
+                            </a>
+                            <a href="/my/admin/approvals?status=approved" t-attf-class="bsa-filter-btn #{'active' if current_status == 'approved' else ''}">
+                                Disetujui (<t t-esc="counts['approved']"/>)
+                            </a>
+                            <a href="/my/admin/approvals?status=rejected" t-attf-class="bsa-filter-btn #{'active' if current_status == 'rejected' else ''}">
+                                Ditolak (<t t-esc="counts['rejected']"/>)
+                            </a>
+                            <a href="/my/admin/approvals?status=all" t-attf-class="bsa-filter-btn #{'active' if current_status == 'all' else ''}">
+                                Semua (<t t-esc="counts['all']"/>)
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="bsa-card p-3 mb-4">
+                        <form action="/my/admin/approvals" method="get" class="row g-2 align-items-center">
+                            <input type="hidden" name="status" t-att-value="current_status"/>
+                            <div class="col-12 col-md-5">
+                                <input type="text" name="search" class="form-control bsa-input" placeholder="Cari nama acara atau nama pemohon..." t-att-value="search_query"/>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <select name="room_id" class="form-select bsa-input" onchange="this.form.submit()">
+                                    <option value="">- Semua Ruangan -</option>
+                                    <t t-foreach="rooms" t-as="r">
+                                        <option t-att-value="r.id" t-att-selected="r.id == selected_room_id">
+                                            <t t-esc="r.name"/> (<t t-esc="r.kode or 'ROOM'"/>)
+                                        </option>
+                                    </t>
+                                </select>
+                            </div>
+                            <div class="col-12 col-md-3 d-flex gap-2">
+                                <button type="submit" class="btn bsa-btn-primary w-100">Cari</button>
+                                <a href="/my/admin/approvals" class="btn bsa-btn-outline">Reset</a>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="bsa-card p-4">
+                        <div class="table-responsive">
+                            <table id="table_admin_approvals" class="table bsa-table">
+                                <thead>
+                                    <tr>
+                                        <th>Urutan Log</th>
+                                        <th>Nama Acara / Kegiatan</th>
+                                        <th>Ruangan</th>
+                                        <th>Pemohon</th>
+                                        <th>Jadwal Pelaksanaan</th>
+                                        <th>Status</th>
+                                        <th class="text-center no-export" t-if="current_status == 'to_approve'">Aksi Verifikasi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="bookings" t-as="b">
+                                        <td class="small">
+                                            <div class="fw-bold bsa-text-espresso">#<t t-esc="b_index + 1"/></div>
+                                            <div class="text-muted" style="font-size: 0.78rem;"><t t-esc="submission_logs.get(b.id, '-')"/></div>
+                                        </td>
+                                        <td>
+                                            <a t-attf-href="/my/admin/booking/#{b.id}" class="fw-bold bsa-text-espresso text-decoration-underline" title="Lihat rincian pengajuan"><t t-esc="b.name"/></a>
+                                            <div class="small text-muted" t-if="b.tipe_booking == 'walk_in'">
+                                                <span class="bsa-badge bsa-badge-khaki" style="font-size:0.68rem;">Walk-In (Dibuat Admin)</span>
+                                            </div>
+                                        </td>
+                                        <td><span class="fw-medium bsa-text-espresso"><t t-esc="b.ruangan_id.name or '-'"/></span></td>
+                                        <td>
+                                            <div class="fw-bold">
+                                                <t t-esc="b.nama_pemohon or '-'"/>
+                                            </div>
+                                            <div class="small text-muted" t-if="b.kontak_peminjam">
+                                                <t t-esc="b.kontak_peminjam"/>
+                                            </div>
+                                        </td>
+                                        <td class="small">
+                                            <div><t t-esc="b.tanggal_mulai.strftime('%d %b %Y, %H:%M')"/></div>
+                                            <div class="text-muted">s.d. <t t-esc="b.tanggal_selesai.strftime('%d %b %Y, %H:%M')"/></div>
+                                        </td>
+                                        <td>
+                                            <span t-if="b.state == 'approved'" class="bsa-badge bsa-badge-approved">Disetujui</span>
+                                            <span t-elif="b.state == 'to_approve'" class="bsa-badge bsa-badge-pending">Menunggu</span>
+                                            <span t-elif="b.state == 'rejected'" class="bsa-badge bsa-badge-rejected">Ditolak</span>
+                                            <span t-else="" class="bsa-badge bsa-badge-khaki">Draft</span>
+                                        </td>
+                                        <td class="text-center" t-if="current_status == 'to_approve'">
+                                            <div class="d-flex gap-1 justify-content-center">
+                                                <t t-if="b.state == 'to_approve'">
+                                                    <form action="/my/admin/booking/action" method="post" class="d-inline"
+                                                          onsubmit="return window.bsaConfirmSubmit ? window.bsaConfirmSubmit(this, {icon: 'question', title: 'Setujui Peminjaman?', text: 'Apakah Anda yakin menyetujui peminjaman ini? Pengajuan lain yang jadwalnya bentrok akan otomatis ditolak.', confirmText: 'Ya, Setujui', cancelText: 'Batal', confirmColor: '#4A342A'}) : confirm('Apakah Anda yakin menyetujui peminjaman ini?');">
+                                                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                                        <input type="hidden" name="booking_id" t-att-value="b.id"/>
+                                                        <input type="hidden" name="action_type" value="approve"/>
+                                                        <input type="hidden" name="redirect_url" value="/my/admin/approvals"/>
+                                                        <button type="submit" class="btn btn-sm bsa-btn-approve">Setujui</button>
+                                                    </form>
+                                                    <button type="button" class="btn btn-sm bsa-btn-reject"
+                                                            t-att-data-id="b.id"
+                                                            t-att-data-name="b.name"
+                                                            onclick="openRejectModal(this)">
+                                                        Tolak
+                                                    </button>
+                                                </t>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="modal fade" id="modalBookingDetail" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered modal-lg">
+                            <div class="modal-content bsa-modal-card">
+                                <div class="modal-header d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="modal-title fw-bold bsa-text-espresso mb-0">Rincian Agenda Pengajuan</h6>
+                                        <small class="text-muted">Ringkasan informasi pengajuan peminjaman</small>
+                                    </div>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body p-4">
+                                    <div class="bsa-day-booking-card d-flex justify-content-between align-items-center gap-3 mb-0">
+                                        <div class="min-w-0">
+                                            <div class="fw-bold bsa-text-espresso text-truncate mb-1" style="font-size:0.95rem;" id="detail_title">-</div>
+                                            <div class="small text-muted text-truncate mb-1">
+                                                <span class="bsa-tag-room me-1" id="detail_room_subtitle">-</span>
+                                                · <span id="detail_mulai">-</span> s.d. <span id="detail_selesai">-</span>
+                                            </div>
+                                            <div class="small text-muted d-flex align-items-center gap-2 flex-wrap">
+                                                <span>Pemohon: <strong class="bsa-text-espresso" id="detail_pemohon">-</strong> (<span id="detail_kontak">-</span>)</span>
+                                                <a href="#" id="detail_wa_link" target="_blank" class="bsa-btn-wa">Kirim WhatsApp</a>
+                                            </div>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                            <span class="bsa-badge" id="detail_status_badge">-</span>
+                                            <a href="#" id="detail_page_link" class="btn btn-sm bsa-btn-outline" style="padding: 4px 10px !important; font-size: 0.76rem !important;">Lihat Detail →</a>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="modal-footer" id="detail_modal_footer">
+                                    <button type="button" class="btn bsa-btn-outline" data-bs-dismiss="modal">Tutup</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal fade" id="modalRejectAction" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <form class="modal-content bsa-modal-card" action="/my/admin/booking/action" method="post"
+                                  onsubmit="return window.bsaConfirmSubmit ? window.bsaConfirmSubmit(this, {icon: 'warning', title: 'Tolak Peminjaman?', text: 'Apakah Anda yakin menolak peminjaman ini?', confirmText: 'Ya, Tolak', cancelText: 'Batal', confirmColor: '#B42318'}) : confirm('Apakah Anda yakin menolak peminjaman ini?');">
+                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                <input type="hidden" id="reject_booking_id" name="booking_id" value=""/>
+                                <input type="hidden" name="action_type" value="reject"/>
+                                <input type="hidden" name="redirect_url" value="/my/admin/approvals"/>
+
+                                <div class="modal-header">
+                                    <h6 class="modal-title fw-bold text-danger mb-0">Tolak Pengajuan Peminjaman</h6>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body p-4">
+                                    <p class="small text-muted mb-2">Pengajuan: <strong id="reject_booking_name" class="bsa-text-espresso"></strong></p>
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-bold bsa-text-espresso">ALASAN PENOLAKAN <span class="text-danger">*</span></label>
+                                        <textarea name="catatan" class="form-control bsa-input" rows="3" required="required" placeholder="Contoh: Ruangan sedang dalam pemeliharaan atau bentrok dengan agenda Keuskupan."></textarea>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn bsa-btn-outline" data-bs-dismiss="modal">Batal</button>
+                                    <button type="submit" class="btn bsa-btn-reject">Konfirmasi Tolak</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <script type="text/javascript">
+                        function showBsModalSafe(modalId) {
+                            var el = document.getElementById(modalId);
+                            if (!el) return;
+                            try {
+                                if (typeof bootstrap !== 'undefined' &amp;&amp; bootstrap.Modal) {
+                                    bootstrap.Modal.getOrCreateInstance(el).show();
+                                    return;
+                                }
+                            } catch (e) {}
+                            if (window.jQuery &amp;&amp; typeof jQuery(el).modal === 'function') {
+                                jQuery(el).modal('show');
+                                return;
+                            }
+                            if (el.parentNode !== document.body) document.body.appendChild(el);
+                            el.classList.add('show');
+                            el.style.display = 'block';
+                            el.style.zIndex = '1060';
+                            el.setAttribute('aria-modal', 'true');
+                            el.removeAttribute('aria-hidden');
+                            document.body.classList.add('modal-open');
+                            if (!document.querySelector('.bsa-fallback-backdrop')) {
+                                var bdrop = document.createElement('div');
+                                bdrop.className = 'modal-backdrop fade show bsa-fallback-backdrop';
+                                bdrop.onclick = function() { hideBsModalSafe(modalId); };
+                                document.body.appendChild(bdrop);
+                            }
+                            el.querySelectorAll('[data-bs-dismiss="modal"]').forEach(function(b) {
+                                b.onclick = function() { hideBsModalSafe(modalId); };
+                            });
+                        }
+
+                        function hideBsModalSafe(modalId) {
+                            var el = document.getElementById(modalId);
+                            if (!el) return;
+                            try {
+                                if (typeof bootstrap !== 'undefined' &amp;&amp; bootstrap.Modal) {
+                                    var inst = bootstrap.Modal.getInstance(el);
+                                    if (inst) { inst.hide(); return; }
+                                }
+                            } catch (e) {}
+                            if (window.jQuery &amp;&amp; typeof jQuery(el).modal === 'function') {
+                                jQuery(el).modal('hide');
+                            }
+                            el.classList.remove('show');
+                            el.style.display = 'none';
+                            el.setAttribute('aria-hidden', 'true');
+                            el.removeAttribute('aria-modal');
+                            document.body.classList.remove('modal-open');
+                            document.querySelectorAll('.bsa-fallback-backdrop').forEach(function(b) { b.remove(); });
+                        }
+
+                        function openDetailModal(btn) {
+                            var bookingId = btn.getAttribute('data-id');
+                            document.getElementById('detail_title').innerText = btn.getAttribute('data-name') || '-';
+                            document.getElementById('detail_room_subtitle').innerText = btn.getAttribute('data-room') || '-';
+                            document.getElementById('detail_pemohon').innerText = btn.getAttribute('data-peminjam') || '-';
+                            var kontak = btn.getAttribute('data-kontak');
+                            document.getElementById('detail_kontak').innerText = kontak || '-';
+
+                            var cleanPhone = kontak ? kontak.replace(/[^0-9]/g, '') : '';
+                            if (cleanPhone.startsWith('0')) cleanPhone = '62' + cleanPhone.substring(1);
+                            var waLink = document.getElementById('detail_wa_link');
+                            if (cleanPhone) {
+                                var msg = encodeURIComponent("Halo, terkait permohonan peminjaman ruangan '" + btn.getAttribute('data-name') + "' di Kompleks Bumi Silih Asih...");
+                                waLink.href = "https://wa.me/" + cleanPhone + "?text=" + msg;
+                                waLink.style.display = "inline-block";
+                            } else {
+                                waLink.style.display = "none";
+                            }
+
+                            document.getElementById('detail_mulai').innerText = btn.getAttribute('data-mulai') || '-';
+                            document.getElementById('detail_selesai').innerText = btn.getAttribute('data-selesai') || '-';
+
+                            var st = btn.getAttribute('data-state');
+                            var badge = document.getElementById('detail_status_badge');
+                            badge.innerText = btn.getAttribute('data-status') || '-';
+                            badge.className = 'bsa-badge ' + (st === 'approved' ? 'bsa-badge-approved' : (st === 'to_approve' ? 'bsa-badge-pending' : (st === 'rejected' ? 'bsa-badge-rejected' : 'bsa-badge-khaki')));
+
+                            var pageLink = document.getElementById('detail_page_link');
+                            if (pageLink &amp;&amp; bookingId) pageLink.href = '/my/admin/booking/' + bookingId;
+
+                            showBsModalSafe('modalBookingDetail');
+                        }
+
+                        function openRejectModal(btn) {
+                            document.getElementById('reject_booking_id').value = btn.getAttribute('data-id');
+                            document.getElementById('reject_booking_name').innerText = btn.getAttribute('data-name');
+                            showBsModalSafe('modalRejectAction');
+                        }
+
+                        $(document).ready(function() {
+                            if (window.jQuery &amp;&amp; $.fn.DataTable) {
+                                $.fn.dataTable.ext.errMode = 'console';
+                                if (!$.fn.DataTable.isDataTable('#table_admin_approvals')) {
+                                    $('#table_admin_approvals').DataTable({
+                                        dom: "&lt;'row align-items-center mb-3 g-2'&lt;'col-12 col-md-4'l&gt;&lt;'col-12 col-md-4 text-md-center'B&gt;&lt;'col-12 col-md-4'f&gt;&gt;rt&lt;'row align-items-center mt-3 g-2'&lt;'col-sm-12 col-md-5'i&gt;&lt;'col-sm-12 col-md-7'p&gt;&gt;",
+                                        buttons: [
+                                            {
+                                                extend: 'excelHtml5',
+                                                text: '&lt;i class="fa fa-file-excel-o me-1"&gt;&lt;/i&gt; Ekspor Excel',
+                                                className: 'btn btn-sm bsa-btn-outline',
+                                                title: 'Laporan Pengajuan Peminjaman Ruangan BSA',
+                                                exportOptions: {
+                                                    columns: ':not(.no-export)'
+                                                }
+                                            },
+                                            {
+                                                extend: 'pdfHtml5',
+                                                text: '&lt;i class="fa fa-file-pdf-o me-1"&gt;&lt;/i&gt; Ekspor PDF',
+                                                className: 'btn btn-sm bsa-btn-primary',
+                                                title: 'Laporan Pengajuan Peminjaman Ruangan BSA',
+                                                orientation: 'landscape',
+                                                pageSize: 'A4',
+                                                exportOptions: {
+                                                    columns: ':not(.no-export)'
+                                                },
+                                                customize: function(doc) {
+                                                    doc.defaultStyle.fontSize = 9;
+                                                    doc.styles.tableHeader.fillColor = '#4A342A';
+                                                    doc.styles.tableHeader.color = '#FFFFFF';
+                                                    doc.styles.tableHeader.fontSize = 9;
+                                                    if (doc.content[1] &amp;&amp; doc.content[1].table &amp;&amp; doc.content[1].table.body &amp;&amp; doc.content[1].table.body.length) {
+                                                        var colCount = doc.content[1].table.body[0].length;
+                                                        doc.content[1].table.widths = Array(colCount).fill('*');
+                                                    }
+                                                }
+                                            }
+                                        ],
+                                        language: {
+                                            search: "Cari:",
+                                            lengthMenu: "Tampilkan _MENU_ data",
+                                            zeroRecords: "Tidak ada pengajuan yang cocok",
+                                            emptyTable: "Tidak ada data pengajuan peminjaman untuk kriteria ini",
+                                            info: "Menampilkan _START_ - _END_ dari _TOTAL_ data",
+                                            infoEmpty: "Menampilkan 0 data",
+                                            infoFiltered: "(disaring dari _MAX_ data)",
+                                            paginate: { first: "«", last: "»", next: "›", previous: "‹" }
+                                        },
+                                        pageLength: 10,
+                                        responsive: true,
+                                        order: []
+                                    });
+                                }
+                            }
+                        });
+                    </script>
+                </main>
+            </div>
+        </t>
+    </template>
+
+</odoo>

@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="user_profile_page" name="Profil Pengguna">
+        <t t-call="website.layout">
+            <div id="wrap" class="oe_structure oe_empty bsa-portal-wrapper py-4">
+                <div class="container py-3">
+
+                    <div class="bsa-card p-3 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                        <div class="d-flex align-items-center gap-3">
+                            <div>
+                                <h4 class="mb-0 fw-bold bsa-text-cocoa">Profil Pengguna &amp; Riwayat Peminjaman</h4>
+                                <small class="text-muted">Kelola identitas resmi pemohon dan pantau seluruh transaksi peminjaman ruangan Anda.</small>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <a href="/peminjaman/calendar" class="btn bsa-btn-outline" style="padding: 8px 18px;">
+                                Kalender Ketersediaan
+                            </a>
+                            <a href="/peminjaman/book" class="btn bsa-btn-primary" style="padding: 8px 18px;">
+                                Ajukan Peminjaman
+                            </a>
+                            <t t-if="user.has_group('base.group_system')">
+                                <a href="/my/admin/dashboard" class="btn bsa-btn-primary" style="padding: 8px 18px; background-color: #7D5A44 !important; border-color: #7D5A44 !important;">
+                                    Portal Admin
+                                </a>
+                            </t>
+                        </div>
+                    </div>
+
+                    <t t-if="saved">
+                        <script type="text/javascript">
+                            (window.bsaQueue = window.bsaQueue || []).push(function () {
+                                window.bsaNotify('success', 'Profil Diperbarui!', 'Data identitas pemohon dan pengaturan akun Anda telah berhasil disimpan.');
+                            });
+                        </script>
+                    </t>
+                    <t t-if="request.params.get('booked')">
+                        <script type="text/javascript">
+                            (window.bsaQueue = window.bsaQueue || []).push(function () {
+                                window.bsaNotify('success', 'Permohonan Berhasil Dikirim!', 'Jadwal peminjaman ruangan Anda telah dicatat ke sistem dan sedang menunggu proses verifikasi oleh Administrator BSA.');
+                            });
+                        </script>
+                    </t>
+                    <t t-if="request.params.get('draft_saved')">
+                        <script type="text/javascript">
+                            (window.bsaQueue = window.bsaQueue || []).push(function () {
+                                window.bsaNotify('success', 'Disimpan sebagai Draft!', 'Data pengajuan Anda telah disimpan sebagai Draft di riwayat peminjaman. Anda dapat melanjutkannya kapan saja melalui tombol Edit Draft.');
+                                if (window.history &amp;&amp; window.history.replaceState) {
+                                    var u = new URL(window.location.href);
+                                    u.searchParams.delete('draft_saved');
+                                    window.history.replaceState({}, document.title, u.pathname + u.search + u.hash);
+                                }
+                            });
+                        </script>
+                    </t>
+                    <t t-if="request.params.get('draft_conflict')">
+                        <div id="bsa_draft_conflict_data" style="display:none;" t-att-data-msg="request.params.get('conflict_msg') or ''"/>
+                        <script type="text/javascript">
+                            (window.bsaQueue = window.bsaQueue || []).push(function (SwalLib) {
+                                var el = document.getElementById('bsa_draft_conflict_data');
+                                var detail = (el &amp;&amp; el.getAttribute('data-msg')) || '';
+                                var msg = 'Jadwal yang Anda ajukan bentrok dengan peminjaman yang sudah disetujui. Pengajuan Anda telah disimpan sebagai Draft di riwayat peminjaman sehingga Anda masih dapat mengedit untuk mengganti hari/jam tanpa mengisi ulang dari awal.';
+                                if (detail) msg += '\n\n(' + detail + ')';
+                                if (!SwalLib) {
+                                    alert('Jadwal Bentrok — Disimpan sebagai Draft\n' + msg);
+                                } else {
+                                    SwalLib.fire({
+                                        icon: 'warning',
+                                        title: 'Jadwal Bentrok (Disimpan sebagai Draft)',
+                                        text: msg,
+                                        confirmButtonText: 'Mengerti',
+                                        confirmButtonColor: '#4A342A'
+                                    });
+                                }
+                                if (window.history &amp;&amp; window.history.replaceState) {
+                                    var u = new URL(window.location.href);
+                                    u.searchParams.delete('draft_conflict');
+                                    u.searchParams.delete('conflict_msg');
+                                    window.history.replaceState({}, document.title, u.pathname + u.search + u.hash);
+                                }
+                            });
+                        </script>
+                    </t>
+
+                    <div class="row g-4">
+                        <div class="col-12 col-lg-5">
+                            <div class="bsa-card p-4 text-center mb-4">
+                                <div class="position-relative d-inline-block mb-3">
+                                    <t t-if="user.image_1920">
+                                        <img t-att-src="image_data_uri(user.image_1920)" alt="Foto Profil" class="rounded-circle shadow-sm" style="width: 96px; height: 96px; object-fit: cover; border: 3px solid #D7C9B8;"/>
+                                    </t>
+                                    <t t-else="">
+                                        <div class="rounded-circle shadow-sm mx-auto d-flex align-items-center justify-content-center" style="width: 96px; height: 96px; background: linear-gradient(135deg, #4A342A, #7D5A44); color: #FFF; font-size: 2.2rem; font-weight: 700; border: 3px solid #D7C9B8;">
+                                            <t t-esc="user.name[:1].upper() if user.name else 'U'"/>
+                                        </div>
+                                    </t>
+                                </div>
+                                <h5 class="fw-bold bsa-text-espresso mb-1"><t t-esc="user.name"/></h5>
+                                <p class="text-muted small mb-2"><t t-esc="user.login"/></p>
+                                <div class="mb-3">
+                                    <span t-if="user.has_group('base.group_system')" class="bsa-badge bsa-badge-approved">
+                                        Administrator Fasilitas
+                                    </span>
+                                    <span t-else="" class="bsa-badge bsa-badge-khaki">
+                                        Pemohon Terdaftar (Portal)
+                                    </span>
+                                </div>
+
+                                <div class="row g-2 pt-3 border-top text-center">
+                                    <div class="col-4">
+                                        <div class="fw-bold fs-5 bsa-text-espresso"><t t-esc="total_count or len(my_bookings)"/></div>
+                                        <div class="text-muted small" style="font-size:0.72rem;">Total Diajukan</div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="fw-bold fs-5 text-success"><t t-esc="approved_count or 0"/></div>
+                                        <div class="text-muted small" style="font-size:0.72rem;">Disetujui</div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="fw-bold fs-5 text-warning"><t t-esc="pending_count or 0"/></div>
+                                        <div class="text-muted small" style="font-size:0.72rem;">Menunggu</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bsa-card p-4">
+                                <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
+                                    <h6 class="fw-bold bsa-text-espresso mb-0">Kelengkapan Data Profil</h6>
+                                </div>
+
+                                <form action="/my/profile/update" method="post" enctype="multipart/form-data"
+                                      onsubmit="if (window.bsaConfirmSubmit) { var fi = document.getElementById('profile_image_file'); var hasPhoto = fi &amp;&amp; fi.files &amp;&amp; fi.files.length &gt; 0; return window.bsaConfirmSubmit(this, hasPhoto ? {icon: 'warning', title: 'Konfirmasi Foto &amp; Profil', text: 'Pastikan foto yang Anda unggah memperlihatkan wajah dengan jelas untuk keperluan identifikasi.', confirmText: 'Ya, Simpan Profil', cancelText: 'Periksa Kembali', confirmColor: '#4A342A'} : {icon: 'question', title: 'Simpan Perubahan Profil?', text: 'Apakah Anda yakin ingin menyimpan perubahan data profil ini?', confirmText: 'Ya, Simpan', cancelText: 'Batal', confirmColor: '#4A342A'}); } return true;">
+                                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold small bsa-text-espresso">FOTO DIRI / PIC PEMINJAM <span class="text-danger">*</span></label>
+                                        <input type="file" name="image_file" id="profile_image_file" class="form-control bsa-input" accept="image/*"/>
+                                        <small class="text-muted" style="font-size: 0.72rem;">Unggah foto resmi tampak depan (wajah &amp; mata terlihat jelas) untuk identifikasi saat pengambilan kunci/ruangan.</small>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold small bsa-text-espresso">NAMA LENGKAP PIC <span class="text-danger">*</span></label>
+                                        <input type="text" name="name" class="form-control bsa-input" required="required" t-att-value="user.name" placeholder="Nama lengkap penanggung jawab acara"/>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold small bsa-text-espresso">EMAIL / USERNAME LOGIN</label>
+                                        <input type="email" class="form-control bsa-input" readonly="readonly" t-att-value="user.login" style="background-color: #EFE8DC !important; cursor: not-allowed;"/>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold small bsa-text-espresso">NOMOR TELEPON / WHATSAPP AKTIF <span class="text-danger">*</span></label>
+                                        <div class="d-flex align-items-stretch gap-2">
+                                            <span class="d-inline-flex align-items-center justify-content-center px-3 rounded-3 border" style="background-color: #FAF7F2; border-color: #D7C9B8 !important; color: #25D366;">
+                                                </span>
+                                            <input type="tel" name="phone" class="form-control bsa-input" placeholder="Contoh: 081234567890" t-att-value="user.phone or ''" required="required"/>
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold small bsa-text-espresso">ASAL PAROKI / KOMUNITAS <span class="text-danger">*</span></label>
+                                        <input type="text" name="organization" class="form-control bsa-input" required="required" placeholder="Contoh: Paroki Katedral Santo Petrus / OMK St. Fransiskus Xaverius" t-att-value="user.organization or ''"/>
+                                    </div>
+
+                                    <div class="row g-2 mb-3">
+                                        <div class="col-12 col-md-6">
+                                            <label class="form-label fw-bold small bsa-text-espresso">LINGKUP KEGIATAN <span class="text-danger">*</span></label>
+                                            <select name="scope" class="form-select bsa-input">
+                                                <option value="pastoral" t-att-selected="user.scope == 'pastoral' or not user.scope">Pastoral Keuskupan</option>
+                                                <option value="umum" t-att-selected="user.scope == 'umum'">Umum / Eksternal</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-12 col-md-6">
+                                            <label class="form-label fw-bold small bsa-text-espresso">JABATAN DALAM KOMUNITAS <span class="text-danger">*</span></label>
+                                            <input type="text" name="jabatan" class="form-control bsa-input" required="required" placeholder="Ketua / Sekretaris / PIC Acara" t-att-value="user.jabatan or ''"/>
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label fw-bold small bsa-text-espresso">ALAMAT DOMISILI / SEKRETARIAT <span class="text-danger">*</span></label>
+                                        <textarea name="alamat" rows="2" class="form-control bsa-input" required="required" placeholder="Alamat lengkap domisili atau sekretariat paroki/komunitas"><t t-esc="user.alamat or ''"/></textarea>
+                                    </div>
+
+                                    <div class="mb-4">
+                                        <label class="form-label fw-bold small bsa-text-espresso">GANTI KATA SANDI (OPSIONAL)</label>
+                                        <input type="password" name="password" class="form-control bsa-input" placeholder="Masukkan kata sandi baru jika ingin diubah"/>
+                                        <small class="text-muted" style="font-size: 0.72rem;">Biarkan kosong jika tidak ingin mengubah kata sandi.</small>
+                                    </div>
+
+                                    <button type="submit" class="btn bsa-btn-primary w-100 py-2">Simpan Perubahan Profil</button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-lg-7" id="riwayat">
+                            <div class="bsa-card p-4 h-100 d-flex flex-column justify-content-between">
+                                <div>
+                                    <div class="d-flex align-items-center justify-content-between mb-4 pb-2 border-bottom">
+                                        <div>
+                                            <h5 class="fw-bold bsa-text-espresso mb-1">Riwayat Pengajuan Peminjaman Saya</h5>
+                                            <small class="text-muted">Pantau status verifikasi dan jadwal reservasi ruangan yang Anda ajukan.</small>
+                                        </div>
+                                    </div>
+
+                                    <div t-if="not my_bookings" class="text-center py-5">
+                                        <div class="mb-3">
+                                            </div>
+                                        <h6 class="fw-bold bsa-text-espresso">Belum Ada Pengajuan Peminjaman</h6>
+                                        <p class="text-muted small mb-3">Anda belum pernah mengajukan reservasi ruangan fasilitas BSA sebelumnya.</p>
+                                        <a href="/peminjaman/book" class="btn btn-sm bsa-btn-primary">
+                                            Mulai Ajukan Sekarang
+                                        </a>
+                                    </div>
+
+                                    <div t-if="my_bookings" class="d-flex flex-column gap-3">
+                                        <div t-foreach="my_bookings" t-as="b" class="p-3 rounded-4 bsa-day-booking-card" style="background-color: #FAF7F2; border: 1.5px solid #D7C9B8;">
+                                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                                                <div class="fw-bold bsa-text-espresso" style="font-size:0.98rem;">
+                                                    <t t-esc="b.name"/>
+                                                </div>
+                                                <div>
+                                                    <span t-if="b.state == 'approved'" class="bsa-badge bsa-badge-approved">
+                                                        Disetujui
+                                                    </span>
+                                                    <span t-elif="b.state == 'to_approve'" class="bsa-badge bsa-badge-pending">
+                                                        Menunggu Persetujuan
+                                                    </span>
+                                                    <span t-elif="b.state == 'rejected'" class="bsa-badge bsa-badge-rejected">
+                                                        Ditolak
+                                                    </span>
+                                                    <span t-else="" class="bsa-badge bsa-badge-khaki">Draft</span>
+                                                </div>
+                                            </div>
+
+                                            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                                <span class="bsa-tag-room"><t t-esc="b.ruangan_id.kode or 'ROOM'"/></span>
+                                                <span class="fw-semibold small bsa-text-cocoa"><t t-esc="b.ruangan_id.name"/></span>
+                                                <span t-if="b.ruangan_id.tipe_ruangan == 'hunian'" class="bsa-badge bsa-badge-khaki" style="font-size:0.68rem;">Hunian</span>
+                                                <span t-else="" class="bsa-badge bsa-badge-khaki" style="font-size:0.68rem;">Pertemuan</span>
+                                            </div>
+
+                                            <div class="small text-muted d-flex flex-wrap gap-3 mb-2">
+                                                <span><t t-esc="b.tanggal_mulai.strftime('%d %b %Y, %H:%M') if b.tanggal_mulai else '-'"/></span>
+                                                <span>s.d.</span>
+                                                <span><t t-esc="b.tanggal_selesai.strftime('%d %b %Y, %H:%M') if b.tanggal_selesai else '-'"/></span>
+                                            </div>
+
+                                            <div class="d-flex flex-wrap align-items-center justify-content-between pt-2 border-top mt-2" style="font-size: 0.78rem;">
+                                                <div class="d-flex gap-2">
+                                                    <span t-if="b.ada_misa" class="badge bg-light text-dark border">
+                                                        Ada Misa (<t t-esc="b.nama_pastor or 'Pastor'"/>)
+                                                    </span>
+                                                    <span t-if="b.ada_katering" class="badge bg-light text-dark border">
+                                                        Katering
+                                                    </span>
+                                                    <span t-if="b.is_recurring" class="badge bg-light text-dark border">
+                                                        Jadwal Berulang
+                                                    </span>
+                                                </div>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <span class="text-muted" style="font-size:0.75rem;">
+                                                        Pengajuan #<t t-esc="b.id"/>
+                                                    </span>
+                                                    <a t-if="b.state == 'draft'" t-attf-href="/peminjaman/book?draft_id=#{b.id}" class="btn btn-sm bsa-btn-primary" style="padding: 4px 12px !important; font-size: 0.78rem !important;">
+                                                        Edit Draft
+                                                    </a>
+                                                    <a t-elif="b.state != 'to_approve'" t-attf-href="/peminjaman/book?reorder_id=#{b.id}" class="btn btn-sm bsa-btn-outline" style="padding: 4px 12px !important; font-size: 0.78rem !important;">
+                                                        Pesan Kembali
+                                                    </a>
+                                                    <button t-else="" type="button" class="btn btn-sm bsa-btn-outline" disabled="disabled" title="Tersedia setelah pengajuan disetujui atau ditolak" style="padding: 4px 12px !important; font-size: 0.78rem !important; opacity: 0.5; cursor: not-allowed;">
+                                                        Pesan Kembali
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            <div t-if="b.state == 'draft'" class="mt-2 p-2 rounded bg-white border border-warning small" style="color: #7D5A44;">
+                                                <strong>Status Draft:</strong> Pengajuan ini belum dikirim ke administrator. Klik <strong>Edit Draft</strong> untuk menyunting jadwal atau melengkapi data lalu kirim ulang.
+                                            </div>
+
+                                            <div t-if="b.state == 'rejected' and b.catatan_penolakan" class="mt-2 p-2 rounded bg-white border border-danger small text-danger">
+                                                <strong>Alasan Penolakan:</strong> <t t-esc="b.catatan_penolakan"/>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="pt-4 border-top mt-4 text-center text-muted small">
+                                    Konfirmasi jadwal dan surat izin peminjaman ruangan diterbitkan langsung oleh pihak Pengelola Kompleks Bumi Silih Asih (BSA) Keuskupan Bandung.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>
