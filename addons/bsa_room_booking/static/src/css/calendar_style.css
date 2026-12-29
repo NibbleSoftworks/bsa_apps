@@ -1,0 +1,259 @@
+body.bg-100 {
+    background-color: #EDE8E1 !important;
+    min-height: 100vh;
+}
+
+.o_database_list.card,
+.oe_website_login_container {
+    background-color: #FAF7F2 !important;
+    border: 1.5px solid #C4B4A0 !important;
+    border-radius: 16px !important;
+    box-shadow: 0 8px 32px rgba(74, 52, 42, 0.12), 0 2px 6px rgba(74, 52, 42, 0.05) !important;
+    max-width: 440px !important;
+    width: 94% !important;
+    margin: 28px auto 48px auto !important;
+    padding: 24px 28px 22px 28px !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+}
+
+.oe_website_login_container .oe_login_form,
+.oe_website_login_container .oe_signup_form,
+.oe_website_login_container .oe_reset_password_form {
+    max-width: 100% !important;
+    margin: 6px 0 0 0 !important;
+}
+
+.o_database_list .card-body {
+    padding: 24px 26px 20px 26px !important;
+}
+
+.o_database_list .card-body > .text-center.pb-3.border-bottom.mb-4 {
+    display: none !important;
+}
+
+.bsa-back-link {
+    color: #7D5A44 !important;
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+    text-decoration: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    opacity: 0.88 !important;
+    transition: all 0.2s ease !important;
+}
+
+.bsa-back-link:hover {
+    color: #4A342A !important;
+    opacity: 1 !important;
+    transform: translateX(-2px);
+    text-decoration: none !important;
+}
+
+.bsa-login-branding {
+    margin-bottom: 10px !important;
+    padding-bottom: 0 !important;
+    border-bottom: none !important;
+}
+
+.o_database_list .card-body label,
+.o_database_list .card-body .form-label,
+.oe_login_form label,
+.oe_signup_form label,
+.oe_reset_password_form label {
+    color: #4A342A !important;
+    font-weight: 700 !important;
+    font-size: 0.8rem !important;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    margin-bottom: 4px !important;
+}
+
+.o_database_list .card-body .form-control,
+.oe_login_form .form-control,
+.oe_signup_form .form-control,
+.oe_reset_password_form .form-control {
+    background-color: #FFFFFF !important;
+    border: 1.5px solid #D7C9B8 !important;
+    border-radius: 10px !important;
+    color: #121212 !important;
+    font-size: 0.9rem !important;
+    padding: 8px 12px !important;
+    box-shadow: none !important;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.o_database_list .card-body .form-control:focus,
+.oe_login_form .form-control:focus,
+.oe_signup_form .form-control:focus,
+.oe_reset_password_form .form-control:focus {
+    background-color: #FFFFFF !important;
+    border-color: #7D5A44 !important;
+    box-shadow: 0 0 0 3px rgba(125, 90, 68, 0.14) !important;
+    outline: none !important;
+}
+
+.o_database_list .card-body .input-group-text,
+.o_database_list .card-body .o_show_password,
+.oe_login_form .input-group .btn.o_show_password,
+.oe_signup_form .input-group .btn.o_show_password,
+.oe_signup_form .input-group button {
+    background-color: #FFFFFF !important;
+    border: 1.5px solid #D7C9B8 !important;
+    border-left: none !important;
+    color: #7D5A44 !important;
+    border-radius: 0 10px 10px 0 !important;
+    box-shadow: none !important;
+}
+
+.o_database_list .card-body .input-group .form-control,
+.oe_login_form .input-group .form-control,
+.oe_signup_form .input-group .form-control {
+    border-radius: 10px 0 0 10px !important;
+    border-right: none !important;
+}
+
+.o_database_list .card-body .mb-3,
+.oe_login_form .mb-3,
+.oe_signup_form .mb-3,
+.oe_reset_password_form .mb-3 {
+    margin-bottom: 9px !important;
+}
+
+.o_database_list .card-body .mb-1,
+.oe_login_form .mb-1,
+.oe_signup_form .mb-1,
+.oe_reset_password_form .mb-1 {
+    margin-bottom: 3px !important;
+}
+
+.o_database_list .card-body .btn-primary,
+.o_database_list .card-body .oe_login_buttons .btn-primary,
+.oe_login_form .btn-primary,
+.oe_signup_form .btn-primary,
+.oe_reset_password_form .btn-primary,
+.oe_login_buttons .btn-primary {
+    background-color: #4A342A !important;
+    border: 1px solid #4A342A !important;
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+    font-size: 0.9rem !important;
+    border-radius: 10px !important;
+    padding: 9px 20px !important;
+    box-shadow: 0 4px 12px rgba(74, 52, 42, 0.2) !important;
+    letter-spacing: 0.03em !important;
+    transition: all 0.2s ease !important;
+    text-transform: uppercase !important;
+}
+
+.o_database_list .card-body .btn-primary:hover,
+.oe_login_form .btn-primary:hover,
+.oe_signup_form .btn-primary:hover,
+.oe_reset_password_form .btn-primary:hover {
+    background-color: #37261E !important;
+    border-color: #37261E !important;
+    box-shadow: 0 6px 16px rgba(74, 52, 42, 0.28) !important;
+    transform: translateY(-1px);
+}
+
+.o_database_list .card-body .o_login_auth,
+.o_database_list .card-body .list-group,
+.oe_login_form .o_login_auth,
+.oe_login_form .list-group,
+.oe_signup_form .o_login_auth,
+.oe_signup_form .list-group {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 7px !important;
+    margin-top: 8px !important;
+}
+
+.o_database_list .card-body .o_login_auth .btn,
+.o_database_list .card-body .list-group .list-group-item,
+.o_database_list .card-body .list-group-item-action,
+.oe_login_form .o_login_auth .btn,
+.oe_login_form .list-group-item,
+.oe_login_form .list-group-item-action,
+.oe_login_form a.list-group-item,
+.oe_signup_form .o_login_auth .btn,
+.oe_signup_form .list-group-item,
+.oe_signup_form .list-group-item-action,
+.oe_signup_form a.list-group-item {
+    background-color: #FFFFFF !important;
+    border: 1.5px solid #D7C9B8 !important;
+    border-radius: 10px !important;
+    color: #4A342A !important;
+    font-weight: 600 !important;
+    font-size: 0.85rem !important;
+    padding: 8px 14px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    box-shadow: 0 1px 3px rgba(74, 52, 42, 0.05) !important;
+    transition: all 0.18s ease !important;
+}
+
+.o_database_list .card-body .list-group-item-action:hover,
+.o_database_list .card-body .o_login_auth .btn:hover,
+.oe_login_form .list-group-item-action:hover,
+.oe_login_form a.list-group-item:hover,
+.oe_signup_form .list-group-item-action:hover,
+.oe_signup_form a.list-group-item:hover {
+    background-color: #F5F1EA !important;
+    border-color: #7D5A44 !important;
+    color: #37261E !important;
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(74, 52, 42, 0.1) !important;
+}
+
+.o_database_list .card-body em.text-muted,
+.oe_login_form .o_login_auth > em,
+.oe_login_form em.text-center,
+.oe_signup_form .o_login_auth > em,
+.oe_signup_form em.text-center {
+    color: #B2967D !important;
+    font-size: 0.78rem !important;
+    font-style: normal !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.05em;
+    display: block;
+    margin: 8px 0 !important;
+}
+
+.o_database_list .card-body a:not(.btn):not(.list-group-item),
+.oe_login_form a:not(.btn),
+.oe_signup_form a:not(.btn),
+.oe_reset_password_form a:not(.btn),
+.oe_signup_form a.btn-link,
+.oe_login_form a.btn-link,
+.oe_login_buttons a.btn-link {
+    color: #7D5A44 !important;
+    font-weight: 600 !important;
+    text-decoration: none !important;
+    font-size: 0.82rem !important;
+    margin-top: 5px !important;
+    margin-bottom: 2px !important;
+}
+
+.o_database_list .card-body a:not(.btn):not(.list-group-item):hover,
+.oe_signup_form a.btn-link:hover,
+.oe_login_form a.btn-link:hover,
+.oe_login_buttons a.btn-link:hover {
+    color: #4A342A !important;
+    text-decoration: none !important;
+}
+
+header#top .btn-primary,
+header .btn-primary {
+    background-color: #4A342A !important;
+    border-color: #4A342A !important;
+    color: #FFFFFF !important;
+}
+
+header#top .btn-primary:hover,
+header .btn-primary:hover {
+    background-color: #37261E !important;
+    border-color: #37261E !important;
+}

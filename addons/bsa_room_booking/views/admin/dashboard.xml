@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="admin_dashboard_template" name="BSA Admin Portal Dashboard">
+        <t t-call="website.layout">
+            <div class="bsa-admin-shell">
+                <t t-call="bsa_room_booking.admin_portal_sidebar"/>
+
+                <main class="bsa-admin-content">
+                    <div class="d-flex align-items-center justify-content-between mb-4">
+                        <div>
+                            <h4 class="fw-bold bsa-text-espresso mb-1">Dashboard Administrasi</h4>
+                            <p class="text-muted small mb-0">Ringkasan operasional dan pemantauan fasilitas Kompleks BSA.</p>
+                        </div>
+                        <a href="/my/admin/approvals" class="btn bsa-btn-primary">
+                            Tinjau Persetujuan (<t t-esc="pending_count"/>)
+                        </a>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-12 col-sm-6 col-xl-3">
+                            <div class="bsa-card bsa-metric-card h-100">
+                                <span class="bsa-metric-tag">Master Data</span>
+                                <div class="bsa-metric-value"><t t-esc="total_rooms"/></div>
+                                <span class="bsa-metric-subtext">Total Ruangan Aktif</span>
+                            </div>
+                        </div>
+                        <div class="col-12 col-sm-6 col-xl-3">
+                            <div class="bsa-card bsa-metric-card h-100">
+                                <span class="bsa-metric-tag">Perlu Tindakan</span>
+                                <div class="bsa-metric-value bsa-text-cocoa"><t t-esc="pending_count"/></div>
+                                <span class="bsa-metric-subtext">Menunggu Persetujuan</span>
+                            </div>
+                        </div>
+                        <div class="col-12 col-sm-6 col-xl-3">
+                            <div class="bsa-card bsa-metric-card h-100">
+                                <span class="bsa-metric-tag">Jadwal Terbit</span>
+                                <div class="bsa-metric-value"><t t-esc="approved_count"/></div>
+                                <span class="bsa-metric-subtext">Peminjaman Disetujui</span>
+                            </div>
+                        </div>
+                        <div class="col-12 col-sm-6 col-xl-3">
+                            <div class="bsa-card bsa-metric-card h-100">
+                                <span class="bsa-metric-tag">Okupansi Hari Ini</span>
+                                <div class="bsa-metric-value"><t t-esc="occupancy_rate"/>%</div>
+                                <span class="bsa-metric-subtext"><t t-esc="total_users"/> Pengguna Terdaftar</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-4">
+                        <div class="col-12 col-xl-7">
+                            <div class="bsa-card p-4 h-100">
+                                <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
+                                    <div>
+                                        <h6 class="fw-bold bsa-text-espresso mb-0">Permohonan Menunggu Persetujuan</h6>
+                                        <small class="text-muted">6 Pengajuan terdekat</small>
+                                    </div>
+                                    <a href="/my/admin/approvals" class="small fw-bold bsa-text-cocoa">Lihat Semua →</a>
+                                </div>
+
+                                <t t-if="not pending_bookings">
+                                    <div class="text-center py-5 text-muted">
+                                        <p class="mb-0">Tidak ada pengajuan yang membutuhkan persetujuan saat ini.</p>
+                                    </div>
+                                </t>
+                                <t t-else="">
+                                    <div class="table-responsive">
+                                        <table class="table bsa-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Kegiatan</th>
+                                                    <th>Ruangan</th>
+                                                    <th>Pemohon</th>
+                                                    <th>Waktu</th>
+                                                    <th class="text-center">Aksi</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr t-foreach="pending_bookings" t-as="pb">
+                                                    <td>
+                                                        <strong class="bsa-text-espresso"><t t-esc="pb.name"/></strong>
+                                                        <div class="small text-muted" t-if="pb.tipe_booking == 'walk_in'">
+                                                            <span class="bsa-badge bsa-badge-khaki" style="font-size:0.68rem;">Walk-In (Dibuat Admin)</span>
+                                                        </div>
+                                                    </td>
+                                                    <td><span class="fw-medium bsa-text-espresso"><t t-esc="pb.ruangan_id.name or '-'"/></span></td>
+                                                    <td>
+                                                        <div class="fw-bold"><t t-esc="pb.nama_pemohon or '-'"/></div>
+                                                        <small class="text-muted"><t t-esc="pb.kontak_peminjam or ''"/></small>
+                                                    </td>
+                                                    <td class="small">
+                                                        <t t-esc="pb.tanggal_mulai.strftime('%d %b, %H:%M')"/>
+                                                    </td>
+                                                    <td class="text-center">
+                                                        <form action="/my/admin/booking/action" method="post" class="d-inline"
+                                                              onsubmit="return window.bsaConfirmSubmit ? window.bsaConfirmSubmit(this, {icon: 'question', title: 'Setujui Peminjaman?', text: 'Apakah Anda yakin menyetujui peminjaman ini? Pengajuan lain yang jadwalnya bentrok akan otomatis ditolak.', confirmText: 'Ya, Setujui', cancelText: 'Batal', confirmColor: '#4A342A'}) : confirm('Apakah Anda yakin menyetujui peminjaman ini?');">
+                                                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                                            <input type="hidden" name="booking_id" t-att-value="pb.id"/>
+                                                            <input type="hidden" name="action_type" value="approve"/>
+                                                            <input type="hidden" name="redirect_url" value="/my/admin/dashboard"/>
+                                                            <button type="submit" class="btn btn-sm bsa-btn-approve">Setujui</button>
+                                                        </form>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-xl-5">
+                            <div class="bsa-card p-4 h-100">
+                                <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
+                                    <h6 class="fw-bold bsa-text-espresso mb-0">Riwayat Pengajuan Terkini</h6>
+                                    <small class="text-muted">Semua status</small>
+                                </div>
+                                <div>
+                                    <div t-foreach="recent_bookings" t-as="rb" class="d-flex align-items-center justify-content-between py-2 border-bottom">
+                                        <div>
+                                            <div class="fw-bold bsa-text-espresso" style="font-size:0.86rem;">
+                                                <t t-esc="rb.name"/>
+                                                <span t-if="rb.tipe_booking == 'walk_in'" class="bsa-badge bsa-badge-khaki ms-1" style="font-size:0.64rem;">Walk-In (Admin)</span>
+                                            </div>
+                                            <small class="text-muted">
+                                                <t t-esc="rb.ruangan_id.name"/> · 
+                                                <t t-esc="rb.nama_pemohon or '-'"/>
+                                            </small>
+                                        </div>
+                                        <div>
+                                            <span t-if="rb.state == 'approved'" class="bsa-badge bsa-badge-approved">Disetujui</span>
+                                            <span t-elif="rb.state == 'to_approve'" class="bsa-badge bsa-badge-pending">Menunggu</span>
+                                            <span t-elif="rb.state == 'rejected'" class="bsa-badge bsa-badge-rejected">Ditolak</span>
+                                            <span t-else="" class="bsa-badge bsa-badge-khaki">Draft</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </t>
+    </template>
+
+</odoo>

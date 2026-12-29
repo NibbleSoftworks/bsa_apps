@@ -1,0 +1,437 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="seed_fasilitas_3" model="master.fasilitas">
+            <field name="name">AC</field>
+            <field name="kategori_penggunaan">semua</field>
+            <field name="bisa_dipinjam_terpisah" eval="False"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_4" model="master.fasilitas">
+            <field name="name">TV</field>
+            <field name="kategori_penggunaan">semua</field>
+            <field name="bisa_dipinjam_terpisah" eval="True"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_5" model="master.fasilitas">
+            <field name="name">Toilet</field>
+            <field name="kategori_penggunaan">semua</field>
+            <field name="bisa_dipinjam_terpisah" eval="False"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_6" model="master.fasilitas">
+            <field name="name">Kamar mandi</field>
+            <field name="kategori_penggunaan">hunian</field>
+            <field name="bisa_dipinjam_terpisah" eval="False"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_7" model="master.fasilitas">
+            <field name="name">Air panas</field>
+            <field name="kategori_penggunaan">hunian</field>
+            <field name="bisa_dipinjam_terpisah" eval="False"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_8" model="master.fasilitas">
+            <field name="name">Pemanas air</field>
+            <field name="kategori_penggunaan">hunian</field>
+            <field name="bisa_dipinjam_terpisah" eval="False"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_9" model="master.fasilitas">
+            <field name="name">meja makan kecil</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="True"/>
+            <field name="total_stok">50</field>
+        </record>
+        <record id="seed_fasilitas_10" model="master.fasilitas">
+            <field name="name">kitchen set</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="False"/>
+            <field name="total_stok">1</field>
+        </record>
+        <record id="seed_fasilitas_11" model="master.fasilitas">
+            <field name="name">sofa pembicara/tamu VIP</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="True"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_12" model="master.fasilitas">
+            <field name="name">panggung mini</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="True"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_13" model="master.fasilitas">
+            <field name="name">white board</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="True"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_14" model="master.fasilitas">
+            <field name="name">papan flip chart</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="True"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_15" model="master.fasilitas">
+            <field name="name">karpet</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="True"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_16" model="master.fasilitas">
+            <field name="name">set kursi ligna</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="False"/>
+            <field name="total_stok">1</field>
+        </record>
+        <record id="seed_fasilitas_17" model="master.fasilitas">
+            <field name="name">meja besar</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="True"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_18" model="master.fasilitas">
+            <field name="name">kursi cokelat</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="True"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_19" model="master.fasilitas">
+            <field name="name">set sofa</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="True"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_20" model="master.fasilitas">
+            <field name="name">fasilitas recording digital</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="True"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_21" model="master.fasilitas">
+            <field name="name">set drum</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="False"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_22" model="master.fasilitas">
+            <field name="name">kursi kuliah</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="False"/>
+            <field name="total_stok">50</field>
+        </record>
+        <record id="seed_fasilitas_23" model="master.fasilitas">
+            <field name="name">kursi putar</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="True"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_24" model="master.fasilitas">
+            <field name="name">kursi plastik</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="True"/>
+            <field name="total_stok">100</field>
+        </record>
+        <record id="seed_fasilitas_25" model="master.fasilitas">
+            <field name="name">LCD Projector</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="False"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_26" model="master.fasilitas">
+            <field name="name">layar projector</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="False"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_27" model="master.fasilitas">
+            <field name="name">set sound system</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="True"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_28" model="master.fasilitas">
+            <field name="name">mic</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="True"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_29" model="master.fasilitas">
+            <field name="name">kursi kayu</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="True"/>
+            <field name="total_stok">100</field>
+        </record>
+        <record id="seed_fasilitas_30" model="master.fasilitas">
+            <field name="name">lemari kecil</field>
+            <field name="kategori_penggunaan">semua</field>
+            <field name="bisa_dipinjam_terpisah" eval="False"/>
+            <field name="total_stok">50</field>
+        </record>
+        <record id="seed_fasilitas_31" model="master.fasilitas">
+            <field name="name">kursi cheetos cokelat</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="True"/>
+            <field name="total_stok">1000</field>
+        </record>
+        <record id="seed_fasilitas_32" model="master.fasilitas">
+            <field name="name">meja kecil</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="True"/>
+            <field name="total_stok">1000</field>
+        </record>
+        <record id="seed_fasilitas_33" model="master.fasilitas">
+            <field name="name">meja melingkar</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="False"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_34" model="master.fasilitas">
+            <field name="name">dispenser</field>
+            <field name="kategori_penggunaan">semua</field>
+            <field name="bisa_dipinjam_terpisah" eval="False"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_35" model="master.fasilitas">
+            <field name="name">piano</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="False"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_37" model="master.fasilitas">
+            <field name="name">mimbar</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="False"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_38" model="master.fasilitas">
+            <field name="name">meja pembicara</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="True"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_39" model="master.fasilitas">
+            <field name="name">keyboard</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="True"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_40" model="master.fasilitas">
+            <field name="name">big screen LED</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="False"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_41" model="master.fasilitas">
+            <field name="name">live camera</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="False"/>
+            <field name="total_stok">4</field>
+        </record>
+        <record id="seed_fasilitas_42" model="master.fasilitas">
+            <field name="name">organ</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="False"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_43" model="master.fasilitas">
+            <field name="name">meja makan besar</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="True"/>
+            <field name="total_stok">100</field>
+        </record>
+        <record id="seed_fasilitas_44" model="master.fasilitas">
+            <field name="name">lighting</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="False"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_45" model="master.fasilitas">
+            <field name="name">kursi permanen</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="False"/>
+            <field name="total_stok">200</field>
+        </record>
+        <record id="seed_fasilitas_46" model="master.fasilitas">
+            <field name="name">keyboard yamaha genos</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="True"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_47" model="master.fasilitas">
+            <field name="name">kursi chitose hitam-putih</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="True"/>
+            <field name="total_stok">500</field>
+        </record>
+        <record id="seed_fasilitas_48" model="master.fasilitas">
+            <field name="name">meja altar kecil</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="True"/>
+            <field name="total_stok">10</field>
+        </record>
+        <record id="seed_fasilitas_49" model="master.fasilitas">
+            <field name="name">kursi cheetos hitam</field>
+            <field name="kategori_penggunaan">pertemuan</field>
+            <field name="bisa_dipinjam_terpisah" eval="True"/>
+            <field name="total_stok">10000</field>
+        </record>
+        <record id="seed_ruangan_1" model="master.ruangan">
+            <field name="name">Ruang Elisabet</field>
+            <field name="kode">P-101</field>
+            <field name="tipe_ruangan">pertemuan</field>
+            <field name="lantai">1</field>
+            <field name="kapasitas">100</field>
+            <field name="jumlah_unit">1</field>
+            <field name="fasilitas">Kursi cheetos, AC, Toilet</field>
+            <field name="bisa_untuk_misa" eval="False"/>
+            <field name="bisa_untuk_konsumsi" eval="False"/>
+            <field name="status">tersedia</field>
+        </record>
+        <record id="seed_ruangan_2" model="master.ruangan">
+            <field name="name">Hunian lantai 1-twin bed</field>
+            <field name="kode">H-101</field>
+            <field name="tipe_ruangan">hunian</field>
+            <field name="lantai">1</field>
+            <field name="kapasitas">2</field>
+            <field name="jumlah_unit">1</field>
+            <field name="tipe_bed">twin</field>
+            <field name="kapasitas_hunian">2</field>
+            <field name="jumlah_hunian">1</field>
+            <field name="fasilitas_hunian">Air panas, Kamar mandi, Pemanas air, AC, TV, Toilet</field>
+            <field name="bisa_untuk_misa" eval="False"/>
+            <field name="bisa_untuk_konsumsi" eval="False"/>
+            <field name="status">tersedia</field>
+        </record>
+        <record id="seed_ruangan_3" model="master.ruangan">
+            <field name="name">Aula St. Yohanes Paulus II</field>
+            <field name="kode">P-301</field>
+            <field name="tipe_ruangan">pertemuan</field>
+            <field name="lantai">3</field>
+            <field name="kapasitas">400</field>
+            <field name="jumlah_unit">1</field>
+            <field name="fasilitas">400 Kursi cheetos hitam, 1 big screen LED, 1 lighting, 1 live camera, 1 organ, 1 piano, 1 set sound system</field>
+            <field name="bisa_untuk_misa" eval="True"/>
+            <field name="bisa_untuk_konsumsi" eval="False"/>
+            <field name="status">tersedia</field>
+        </record>
+        <record id="seed_ruangan_5" model="master.ruangan">
+            <field name="name">Ruang St. Ignatius</field>
+            <field name="kode">P-302</field>
+            <field name="tipe_ruangan">pertemuan</field>
+            <field name="lantai">3</field>
+            <field name="kapasitas">200</field>
+            <field name="jumlah_unit">1</field>
+            <field name="fasilitas">200 Kursi cheetos hitam, 1 LCD Projector, 6 kursi kayu, 1 layar projector, 30 meja kecil, 1 meja makan besar, 10 meja makan kecil, 1 meja pembicara, 2 mic, 1 set sound system</field>
+            <field name="bisa_untuk_misa" eval="True"/>
+            <field name="bisa_untuk_konsumsi" eval="True"/>
+            <field name="status">tersedia</field>
+        </record>
+        <record id="seed_ruangan_6" model="master.ruangan">
+            <field name="name">Ruang St. Maria</field>
+            <field name="kode">P-102</field>
+            <field name="tipe_ruangan">pertemuan</field>
+            <field name="lantai">1</field>
+            <field name="kapasitas">40</field>
+            <field name="jumlah_unit">1</field>
+            <field name="fasilitas">1 LCD Projector, 50 kursi cheetos cokelat, 1 kursi putar, 1 layar projector, 21 meja kecil, 2 mic, 1 set sound system, 1 lemari kecil</field>
+            <field name="bisa_untuk_misa" eval="False"/>
+            <field name="bisa_untuk_konsumsi" eval="False"/>
+            <field name="status">tersedia</field>
+        </record>
+        <record id="seed_ruangan_7" model="master.ruangan">
+            <field name="name">Ruang St. Yusuf</field>
+            <field name="kode">P-103</field>
+            <field name="tipe_ruangan">pertemuan</field>
+            <field name="lantai">1</field>
+            <field name="kapasitas">30</field>
+            <field name="jumlah_unit">1</field>
+            <field name="fasilitas">16 Kursi cheetos hitam, 1 LCD Projector, 14 kursi kayu, 1 layar projector, 1 meja besar, 2 mic, 1 set sound system, 1 lemari kecil</field>
+            <field name="bisa_untuk_misa" eval="False"/>
+            <field name="bisa_untuk_konsumsi" eval="False"/>
+            <field name="status">tersedia</field>
+        </record>
+        <record id="seed_ruangan_8" model="master.ruangan">
+            <field name="name">Selasar Ruang St. Ignatius</field>
+            <field name="kode">P-303</field>
+            <field name="tipe_ruangan">pertemuan</field>
+            <field name="lantai">3</field>
+            <field name="kapasitas">100</field>
+            <field name="jumlah_unit">1</field>
+            <field name="bisa_untuk_misa" eval="False"/>
+            <field name="bisa_untuk_konsumsi" eval="True"/>
+            <field name="status">tersedia</field>
+        </record>
+        <record id="seed_ruangan_9" model="master.ruangan">
+            <field name="name">Ruang Auditorium</field>
+            <field name="kode">P-401</field>
+            <field name="tipe_ruangan">pertemuan</field>
+            <field name="lantai">4</field>
+            <field name="kapasitas">130</field>
+            <field name="jumlah_unit">1</field>
+            <field name="fasilitas">2 Kursi cheetos hitam, 1 keyboard, 1 meja pembicara, 2 mic, 2 mimbar, 2 set sound system</field>
+            <field name="bisa_untuk_misa" eval="True"/>
+            <field name="bisa_untuk_konsumsi" eval="False"/>
+            <field name="status">tersedia</field>
+        </record>
+        <record id="seed_ruangan_10" model="master.ruangan">
+            <field name="name">Ruang Yacobus</field>
+            <field name="kode">P-201</field>
+            <field name="tipe_ruangan">pertemuan</field>
+            <field name="lantai">2</field>
+            <field name="kapasitas">55</field>
+            <field name="jumlah_unit">1</field>
+            <field name="fasilitas">1 LCD Projector, 50 kursi chitose hitam-putih, 1 layar projector, 1 meja altar kecil, 2 mic, 1 mimbar, 1 piano, 1 set sound system, 2 lemari kecil</field>
+            <field name="bisa_untuk_misa" eval="True"/>
+            <field name="bisa_untuk_konsumsi" eval="False"/>
+            <field name="status">tersedia</field>
+        </record>
+        <record id="seed_ruangan_11" model="master.ruangan">
+            <field name="name">Ruang Johanes lt. GF</field>
+            <field name="kode">P-104</field>
+            <field name="tipe_ruangan">pertemuan</field>
+            <field name="lantai">1</field>
+            <field name="kapasitas">100</field>
+            <field name="jumlah_unit">1</field>
+            <field name="fasilitas">100 Kursi cheetos hitam, 1 meja altar kecil, 1 TV</field>
+            <field name="bisa_untuk_misa" eval="True"/>
+            <field name="bisa_untuk_konsumsi" eval="False"/>
+            <field name="status">tersedia</field>
+        </record>
+        <record id="seed_ruangan_12" model="master.ruangan">
+            <field name="name">Ruang Makan Selasar GF Depan Ruang Johanes</field>
+            <field name="kode">P-105</field>
+            <field name="tipe_ruangan">pertemuan</field>
+            <field name="lantai">1</field>
+            <field name="kapasitas">20</field>
+            <field name="jumlah_unit">1</field>
+            <field name="bisa_untuk_misa" eval="False"/>
+            <field name="bisa_untuk_konsumsi" eval="True"/>
+            <field name="status">tersedia</field>
+        </record>
+        <record id="seed_ruangan_13" model="master.ruangan">
+            <field name="name">Ruang Makan</field>
+            <field name="kode">P-202</field>
+            <field name="tipe_ruangan">pertemuan</field>
+            <field name="lantai">2</field>
+            <field name="kapasitas">100</field>
+            <field name="jumlah_unit">1</field>
+            <field name="fasilitas">50 Kursi cheetos hitam, 20 meja makan besar</field>
+            <field name="bisa_untuk_misa" eval="False"/>
+            <field name="bisa_untuk_konsumsi" eval="True"/>
+            <field name="status">tersedia</field>
+        </record>
+        <record id="seed_ruangan_14" model="master.ruangan">
+            <field name="name">Cafe Misi</field>
+            <field name="kode">P-106</field>
+            <field name="tipe_ruangan">pertemuan</field>
+            <field name="lantai">1</field>
+            <field name="kapasitas">20</field>
+            <field name="jumlah_unit">1</field>
+            <field name="bisa_untuk_misa" eval="False"/>
+            <field name="bisa_untuk_konsumsi" eval="True"/>
+            <field name="status">tersedia</field>
+        </record>
+    </data>
+</odoo>

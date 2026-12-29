@@ -1,0 +1,437 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="admin_booking_detail_template" name="BSA Admin Booking Detail">
+        <t t-call="website.layout">
+            <style type="text/css">
+                .bsa-detail-label {
+                    font-size: 0.7rem;
+                    font-weight: 700;
+                    letter-spacing: 0.04em;
+                    color: #7D5A44;
+                    text-transform: uppercase;
+                    margin-bottom: 3px;
+                }
+                .bsa-detail-val {
+                    font-size: 0.9rem;
+                    font-weight: 500;
+                    color: #4A342A;
+                    line-height: 1.4;
+                }
+                .bsa-detail-box {
+                    background-color: #FAF7F2;
+                    border: 1px solid #E5DDD0;
+                    border-radius: 10px;
+                    padding: 10px 14px;
+                    font-size: 0.86rem;
+                    color: #4A342A;
+                }
+            </style>
+            <div class="bsa-admin-shell">
+                <t t-call="bsa_room_booking.admin_portal_sidebar"/>
+
+                <main class="bsa-admin-content">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <a href="/my/admin/calendar" class="small fw-bold bsa-text-cocoa text-decoration-none">
+                                    ← Kembali ke Kalender
+                                </a>
+                                <span class="text-muted small">·</span>
+                                <span class="small text-muted">ID Reservasi #BSA-<t t-esc="booking.id"/></span>
+                            </div>
+                            <h4 class="fw-bold bsa-text-espresso mb-0"><t t-esc="booking.name"/></h4>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <span t-if="booking.tipe_booking == 'walk_in'" class="bsa-badge bsa-badge-khaki" style="font-size: 0.82rem; padding: 6px 12px;">
+                                Walk-In (Dibuat Admin)
+                            </span>
+                            <span t-attf-class="bsa-badge #{'bsa-badge-approved' if booking.state == 'approved' else ('bsa-badge-pending' if booking.state == 'to_approve' else ('bsa-badge-rejected' if booking.state == 'rejected' else 'bsa-badge-khaki'))}" style="font-size: 0.85rem; padding: 6px 14px;">
+                                <t t-esc="state_label"/>
+                            </span>
+                            <t t-if="booking.state == 'to_approve'">
+                                <form action="/my/admin/booking/action" method="post" class="d-inline"
+                                      onsubmit="return window.bsaConfirmSubmit ? window.bsaConfirmSubmit(this, {icon: 'question', title: 'Setujui Peminjaman?', text: 'Apakah Anda yakin menyetujui peminjaman ini? Pengajuan lain yang jadwalnya bentrok akan otomatis ditolak.', confirmText: 'Ya, Setujui', cancelText: 'Batal', confirmColor: '#4A342A'}) : confirm('Apakah Anda yakin menyetujui peminjaman ini?');">
+                                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                    <input type="hidden" name="booking_id" t-att-value="booking.id"/>
+                                    <input type="hidden" name="action_type" value="approve"/>
+                                    <input type="hidden" name="redirect_url" t-attf-value="/my/admin/booking/#{booking.id}"/>
+                                    <button type="submit" class="btn bsa-btn-approve">Setujui Peminjaman</button>
+                                </form>
+                                <button type="button" class="btn bsa-btn-reject" data-bs-toggle="modal" data-bs-target="#modalRejectDetailBooking">
+                                    Tolak Peminjaman
+                                </button>
+                            </t>
+                        </div>
+                    </div>
+
+                    <div class="row g-4">
+                        <div class="col-12 col-xl-8">
+                            <div class="bsa-card p-4 mb-4">
+                                <h6 class="fw-bold bsa-text-espresso mb-3 pb-2 border-bottom">1. Rincian Jadwal &amp; Kegiatan</h6>
+                                <div class="row g-3">
+                                    <div class="col-12 col-sm-6">
+                                        <div class="bsa-detail-label">NAMA ACARA / SUBJEK</div>
+                                        <div class="bsa-detail-val fw-semibold"><t t-esc="booking.name"/></div>
+                                    </div>
+                                    <div class="col-12 col-sm-6">
+                                        <div class="bsa-detail-label">SUMBER RESERVASI</div>
+                                        <div class="bsa-detail-val">
+                                            <t t-if="booking.tipe_booking == 'walk_in'">Peminjaman Langsung (Walk-In / Telepon)</t>
+                                            <t t-else="">Pengajuan Online Portal</t>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-sm-6">
+                                        <div class="bsa-detail-label">WAKTU MULAI / CHECK-IN</div>
+                                        <div class="bsa-detail-val">
+                                            <t t-esc="booking.tanggal_mulai.strftime('%d %b %Y, %H:%M') if booking.tanggal_mulai else '-'"/>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-sm-6">
+                                        <div class="bsa-detail-label">WAKTU SELESAI / CHECK-OUT</div>
+                                        <div class="bsa-detail-val">
+                                            <t t-esc="booking.tanggal_selesai.strftime('%d %b %Y, %H:%M') if booking.tanggal_selesai else '-'"/>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-sm-6">
+                                        <div class="bsa-detail-label">DURASI TOTAL</div>
+                                        <div class="bsa-detail-val"><t t-esc="durasi_str"/></div>
+                                    </div>
+                                    <div class="col-12 col-sm-6">
+                                        <div class="bsa-detail-label">JUMLAH PESERTA</div>
+                                        <div class="bsa-detail-val"><t t-esc="booking.jumlah_peserta or 1"/> Orang</div>
+                                    </div>
+                                    <div class="col-12 col-sm-6">
+                                        <div class="bsa-detail-label">JENIS KEGIATAN</div>
+                                        <div class="bsa-detail-val"><t t-esc="booking.jenis_kegiatan or '-'"/></div>
+                                    </div>
+                                    <div class="col-12 col-sm-6">
+                                        <div class="bsa-detail-label">LINGKUP / TINGKAT</div>
+                                        <div class="bsa-detail-val"><t t-esc="booking.lingkup_kegiatan or '-'"/></div>
+                                    </div>
+                                    <div class="col-12 col-sm-6" t-if="booking.transportasi">
+                                        <div class="bsa-detail-label">TRANSPORTASI</div>
+                                        <div class="bsa-detail-val"><t t-esc="booking.transportasi"/></div>
+                                    </div>
+                                    <div class="col-12 col-sm-6" t-if="booking.gladi_mulai or booking.gladi_selesai">
+                                        <div class="bsa-detail-label">JADWAL GLADI RESIK / PERSIAPAN</div>
+                                        <div class="bsa-detail-val">
+                                            <t t-esc="booking.gladi_mulai.strftime('%d %b %Y, %H:%M') if booking.gladi_mulai else '-'"/>
+                                            s/d
+                                            <t t-esc="booking.gladi_selesai.strftime('%d %b %Y, %H:%M') if booking.gladi_selesai else '-'"/>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-sm-6" t-if="booking.is_recurring">
+                                        <div class="bsa-detail-label">PEMESANAN BERULANG</div>
+                                        <div class="bsa-detail-val">
+                                            Ya (Berulang hingga <t t-esc="booking.recurring_end.strftime('%d %b %Y') if booking.recurring_end else '-'"/>)
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-sm-6" t-if="booking.sarpras_tambahan or booking.catatan_sarpras">
+                                        <div class="bsa-detail-label">KEBUTUHAN SARPRAS TAMBAHAN</div>
+                                        <div class="bsa-detail-val"><t t-esc="booking.sarpras_tambahan or '-'"/></div>
+                                        <div class="small text-muted mt-1" t-if="booking.catatan_sarpras">Catatan: <t t-esc="booking.catatan_sarpras"/></div>
+                                    </div>
+                                    <div class="col-12" t-if="booking.butuh_hunian">
+                                        <div class="bsa-detail-box">
+                                            <div class="bsa-detail-label mb-1">KEBUTUHAN PENGINAPAN KAMAR HUNIAN</div>
+                                            <div>
+                                                Kamar: <strong><t t-esc="booking.hunian_ruangan_id.name if booking.hunian_ruangan_id else (room.name if room else '-')"/></strong> ·
+                                                Jumlah: <strong><t t-esc="booking.hunian_jumlah_kamar or booking.jumlah_unit or 1"/> Kamar</strong> ·
+                                                Penghuni: <strong><t t-esc="booking.hunian_jumlah_penghuni or '-'"/> Orang</strong>
+                                                <t t-if="booking.hunian_checkin or booking.hunian_checkout">
+                                                    · Check-in: <t t-esc="booking.hunian_checkin.strftime('%d %b %Y, %H:%M') if booking.hunian_checkin else '-'"/>
+                                                    s/d Check-out: <t t-esc="booking.hunian_checkout.strftime('%d %b %Y, %H:%M') if booking.hunian_checkout else '-'"/>
+                                                </t>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-12">
+                                        <div class="bsa-detail-label mb-1">DESKRIPSI / KEPERLUAN PEMINJAMAN</div>
+                                        <div class="bsa-detail-box">
+                                            <t t-esc="booking.alasan or 'Tidak ada catatan keperluan tambahan.'"/>
+                                        </div>
+                                    </div>
+                                    <div class="col-12" t-if="booking.state == 'rejected' and booking.catatan_penolakan">
+                                        <div class="bsa-detail-label text-danger mb-1">ALASAN PENOLAKAN</div>
+                                        <div class="bsa-detail-box" style="background-color: #FAF0F0; border-color: #E2C2C2; color: #8B3A3A;">
+                                            <t t-esc="booking.catatan_penolakan"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bsa-card p-4 mb-4">
+                                <h6 class="fw-bold bsa-text-espresso mb-3 pb-2 border-bottom">2. Detail Ruangan, Kapasitas Kursi &amp; Fasilitas</h6>
+                                <t t-if="room">
+                                    <div class="row g-3 mb-3">
+                                        <div class="col-12 col-sm-6">
+                                            <div class="bsa-detail-label">NAMA &amp; KODE RUANGAN</div>
+                                            <div class="bsa-detail-val fw-semibold">
+                                                <t t-esc="room.name"/>
+                                                <span class="bsa-tag-room ms-1"><t t-esc="room.kode or 'ROOM'"/></span>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-sm-6">
+                                            <div class="bsa-detail-label">TIPE &amp; KATEGORI</div>
+                                            <div class="bsa-detail-val">
+                                                <t t-esc="'Hunian' if room.tipe_ruangan == 'hunian' else 'Pertemuan'"/> · <t t-esc="room_kategori_label"/>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-sm-6">
+                                            <div class="bsa-detail-label">LOKASI LANTAI</div>
+                                            <div class="bsa-detail-val">Lantai <t t-esc="room.lantai or 1"/></div>
+                                        </div>
+                                        <div class="col-12 col-sm-6">
+                                            <div class="bsa-detail-label"><t t-esc="'JUMLAH KAMAR DIPESAN' if room.tipe_ruangan == 'hunian' else 'JUMLAH UNIT RUANGAN'"/></div>
+                                            <div class="bsa-detail-val"><t t-esc="booking.jumlah_unit or 1"/> <t t-esc="'Kamar' if room.tipe_ruangan == 'hunian' else 'Unit'"/></div>
+                                        </div>
+
+                                        <t t-if="room.tipe_ruangan == 'hunian'">
+                                            <div class="col-12 col-sm-6">
+                                                <div class="bsa-detail-label">KAPASITAS TAMU / KAMAR</div>
+                                                <div class="bsa-detail-val"><t t-esc="room.kapasitas_hunian or room.kapasitas or 2"/> Orang / Kamar</div>
+                                            </div>
+                                            <div class="col-12 col-sm-6">
+                                                <div class="bsa-detail-label">TIPE TEMPAT TIDUR</div>
+                                                <div class="bsa-detail-val"><t t-esc="room.tipe_bed or '-'"/></div>
+                                            </div>
+                                            <div class="col-12">
+                                                <div class="bsa-detail-label mb-1">FASILITAS STANDAR KAMAR</div>
+                                                <div class="bsa-detail-box">
+                                                    <t t-esc="room.fasilitas_hunian or '-'"/>
+                                                </div>
+                                            </div>
+                                        </t>
+                                        <t t-else="">
+                                            <div class="col-12 col-sm-6">
+                                                <div class="bsa-detail-label">KAPASITAS KURSI RUANGAN</div>
+                                                <div class="bsa-detail-val"><t t-esc="room.kapasitas or 0"/> Kursi / Orang</div>
+                                            </div>
+                                            <div class="col-12 col-sm-6">
+                                                <div class="bsa-detail-label">TATA LETAK KURSI (LAYOUT)</div>
+                                                <div class="bsa-detail-val"><t t-esc="layout_label"/></div>
+                                            </div>
+                                            <div class="col-12">
+                                                <div class="bsa-detail-label mb-1">FASILITAS BAWAAN RUANGAN</div>
+                                                <div class="bsa-detail-box">
+                                                    <t t-esc="room.fasilitas or 'Tidak ada daftar fasilitas khusus.'"/>
+                                                </div>
+                                            </div>
+                                        </t>
+                                    </div>
+                                </t>
+
+                                <div class="mt-3 pt-3 border-top">
+                                    <div class="bsa-detail-label mb-2">FASILITAS / INVENTARIS TAMBAHAN YANG DIMINTA</div>
+                                    <t t-if="booking.fasilitas_line_ids">
+                                        <div class="table-responsive">
+                                            <table class="table bsa-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Nama Fasilitas / Inventaris</th>
+                                                        <th>Kategori</th>
+                                                        <th class="text-end">Jumlah Unit</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr t-foreach="booking.fasilitas_line_ids" t-as="fl">
+                                                        <td class="fw-semibold"><t t-esc="fl.fasilitas_id.name"/></td>
+                                                        <td><t t-esc="fl.fasilitas_id.kategori_penggunaan or '-'"/></td>
+                                                        <td class="text-end fw-bold"><t t-esc="fl.jumlah"/> Unit</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </t>
+                                    <t t-else="">
+                                        <div class="small text-muted">Tidak ada permintaan fasilitas/inventaris tambahan.</div>
+                                    </t>
+                                </div>
+                            </div>
+
+                            <div class="bsa-card p-4">
+                                <h6 class="fw-bold bsa-text-espresso mb-3 pb-2 border-bottom">3. Liturgi Misa, Katering &amp; Rekomendasi Pastoral</h6>
+                                <div class="row g-3">
+                                    <div class="col-12 col-sm-6">
+                                        <div class="bsa-detail-label">PERAYAAN MISA</div>
+                                        <div class="bsa-detail-val">
+                                            <t t-if="booking.ada_misa">
+                                                Ya — Pastor: <strong><t t-esc="booking.nama_pastor or '-'"/></strong>
+                                                <div class="small text-muted" t-if="booking.tempat_misa">
+                                                    Ruangan Misa: <t t-esc="booking.tempat_misa"/>
+                                                </div>
+                                                <div class="small text-muted" t-if="booking.waktu_misa">
+                                                    Jadwal Misa: <t t-esc="booking.waktu_misa.strftime('%d %b %Y, %H:%M')"/>
+                                                </div>
+                                            </t>
+                                            <t t-else="">Tidak memerlukan perayaan misa</t>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-sm-6">
+                                        <div class="bsa-detail-label">KOORDINASI KATERING / KONSUMSI</div>
+                                        <div class="bsa-detail-val">
+                                            <t t-if="booking.ada_katering">
+                                                Ya — Area: <strong><t t-esc="booking.tempat_konsumsi or '-'"/></strong>
+                                                <div class="small text-muted" t-if="booking.sumber_katering or booking.jenis_penyajian_konsumsi or booking.kategori_konsumsi">
+                                                    <t t-esc="'Catering BSA' if booking.sumber_katering == 'catering_bsa' else ('Catering diluar BSA' if booking.sumber_katering == 'catering_luar' else '')"/>
+                                                    <t t-if="booking.jenis_penyajian_konsumsi"> · <t t-esc="booking.jenis_penyajian_konsumsi"/></t>
+                                                    <t t-if="booking.kategori_konsumsi"> · <t t-esc="booking.kategori_konsumsi"/></t>
+                                                </div>
+                                                <div class="small text-muted" t-if="booking.catatan_konsumsi">
+                                                    Catatan: <t t-esc="booking.catatan_konsumsi"/>
+                                                </div>
+                                            </t>
+                                            <t t-else="">Tidak ada koordinasi katering</t>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-sm-6">
+                                        <div class="bsa-detail-label">PEMBERI REKOMENDASI</div>
+                                        <div class="bsa-detail-val">
+                                            <t t-esc="booking.nama_rekomendasi or '-'"/>
+                                            <span class="text-muted small" t-if="booking.jabatan_rekomendasi"> (<t t-esc="booking.jabatan_rekomendasi"/>)</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-sm-6">
+                                        <div class="bsa-detail-label">AFILIASI KEGIATAN</div>
+                                        <div class="bsa-detail-val">
+                                            <t t-esc="'Pastoral Keuskupan' if booking.is_kegiatan_pastoral else 'Non-Pastoral / Umum'"/>
+                                        </div>
+                                    </div>
+                                    <div class="col-12">
+                                        <div class="bsa-detail-label mb-1">KELENGKAPAN BERKAS LAMPIRAN</div>
+                                        <div class="d-flex flex-wrap gap-2">
+                                            <a t-if="booking.surat_rekomendasi" t-attf-href="/my/admin/booking/#{booking.id}/download/surat_rekomendasi" target="_blank" class="btn btn-sm bsa-btn-primary">
+                                                <i class="fa fa-file-text-o me-1"/> Lihat / Unduh Surat Rekomendasi
+                                            </a>
+                                            <span t-else="" class="bsa-badge bsa-badge-khaki">Surat Rekomendasi: Tidak ada</span>
+
+                                            <a t-if="booking.profil_komunitas" t-attf-href="/my/admin/booking/#{booking.id}/download/profil_komunitas" target="_blank" class="btn btn-sm bsa-btn-primary">
+                                                <i class="fa fa-file-text-o me-1"/> Lihat / Unduh Profil Komunitas
+                                            </a>
+                                            <span t-else="" class="bsa-badge bsa-badge-khaki">Profil Komunitas: Tidak ada</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-xl-4">
+                            <div class="bsa-card p-4 mb-4">
+                                <h6 class="fw-bold bsa-text-espresso mb-3 pb-2 border-bottom">Profil Lengkap Peminjam</h6>
+
+                                <t t-set="display_name" t-value="booking.nama_pemohon or '-'"/>
+                                <div class="d-flex align-items-center gap-3 mb-3">
+                                    <t t-if="peminjam and peminjam.image_1920 and booking.tipe_booking != 'walk_in'">
+                                        <img t-att-src="image_data_uri(peminjam.image_1920)" alt="Foto Profil" class="rounded-circle" style="width: 48px; height: 48px; object-fit: cover; border: 2px solid #D7C9B8; flex-shrink: 0;"/>
+                                    </t>
+                                    <t t-elif="booking.foto_pic">
+                                        <img t-att-src="image_data_uri(booking.foto_pic)" alt="Foto PIC" class="rounded-circle" style="width: 48px; height: 48px; object-fit: cover; border: 2px solid #D7C9B8; flex-shrink: 0;"/>
+                                    </t>
+                                    <div t-else="" style="width: 48px; height: 48px; border-radius: 50%; background-color: #4A342A; color: #FFF; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.2rem; flex-shrink: 0;">
+                                        <t t-esc="display_name[:1].upper() if display_name else 'U'"/>
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold bsa-text-espresso" style="font-size: 1rem;"><t t-esc="display_name"/></div>
+                                        <div class="small text-muted">
+                                            <t t-if="booking.tipe_booking == 'walk_in'">Tamu Walk-In / Telepon</t>
+                                            <t t-elif="booking.is_tamu">Pemohon Tamu (Tanpa Akun)</t>
+                                            <t t-elif="peminjam and peminjam.has_group('base.group_system')">Administrator Sistem</t>
+                                            <t t-else="">Pengguna Portal Terdaftar</t>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row g-3">
+                                    <div class="col-12">
+                                        <div class="bsa-detail-label">NOMOR TELEPON / WHATSAPP</div>
+                                        <div class="d-flex align-items-center justify-content-between gap-2">
+                                            <span class="bsa-detail-val"><t t-esc="raw_phone"/></span>
+                                            <a t-if="wa_phone" t-attf-href="https://wa.me/#{wa_phone}" target="_blank" class="bsa-btn-wa">
+                                                Chat WhatsApp
+                                            </a>
+                                        </div>
+                                    </div>
+
+                                    <t t-if="booking.tipe_booking != 'walk_in'">
+                                        <div class="col-12" t-if="peminjam">
+                                            <div class="bsa-detail-label">EMAIL / LOGIN AKUN</div>
+                                            <div class="bsa-detail-val"><t t-esc="peminjam.login or peminjam.email or '-'"/></div>
+                                        </div>
+                                        <div class="col-12">
+                                            <div class="bsa-detail-label">ASAL PAROKI / KOMUNITAS / INSTANSI</div>
+                                            <div class="bsa-detail-val"><t t-esc="booking.peminjam_organization or (peminjam.organization if peminjam else False) or '-'"/></div>
+                                        </div>
+                                        <div class="col-6" t-if="peminjam">
+                                            <div class="bsa-detail-label">LINGKUP KEGIATAN</div>
+                                            <div class="bsa-detail-val"><t t-esc="scope_label"/></div>
+                                        </div>
+                                        <div t-attf-class="#{'col-6' if peminjam else 'col-12'}">
+                                            <div class="bsa-detail-label">JABATAN</div>
+                                            <div class="bsa-detail-val"><t t-esc="booking.peminjam_jabatan or (peminjam.jabatan if peminjam else False) or '-'"/></div>
+                                        </div>
+                                        <div class="col-12">
+                                            <div class="bsa-detail-label">ALAMAT DOMISILI</div>
+                                            <div class="bsa-detail-val"><t t-esc="booking.peminjam_alamat or (peminjam.alamat if peminjam else False) or '-'"/></div>
+                                        </div>
+                                        <div class="col-12" t-if="peminjam">
+                                            <div class="bsa-detail-label">STATUS AKUN</div>
+                                            <span t-if="peminjam.active" class="bsa-badge bsa-badge-approved">Akun Aktif</span>
+                                            <span t-else="" class="bsa-badge bsa-badge-rejected">Akun Non-Aktif</span>
+                                        </div>
+                                    </t>
+                                    <t t-elif="peminjam or booking.peminjam_organization or booking.peminjam_jabatan or booking.peminjam_alamat">
+                                        <div class="col-12" t-if="booking.peminjam_organization">
+                                            <div class="bsa-detail-label">ASAL PAROKI / KOMUNITAS / INSTANSI</div>
+                                            <div class="bsa-detail-val"><t t-esc="booking.peminjam_organization"/></div>
+                                        </div>
+                                        <div class="col-12" t-if="booking.peminjam_jabatan">
+                                            <div class="bsa-detail-label">JABATAN</div>
+                                            <div class="bsa-detail-val"><t t-esc="booking.peminjam_jabatan"/></div>
+                                        </div>
+                                        <div class="col-12" t-if="booking.peminjam_alamat">
+                                            <div class="bsa-detail-label">ALAMAT DOMISILI</div>
+                                            <div class="bsa-detail-val"><t t-esc="booking.peminjam_alamat"/></div>
+                                        </div>
+                                        <div class="col-12" t-if="peminjam">
+                                            <div class="bsa-detail-label">DICATAT OLEH ADMIN</div>
+                                            <div class="bsa-detail-val"><t t-esc="peminjam.name"/></div>
+                                        </div>
+                                    </t>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal fade" id="modalRejectDetailBooking" tabindex="-1" aria-hidden="true" t-if="booking.state == 'to_approve'">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <form class="modal-content bsa-modal-card" action="/my/admin/booking/action" method="post"
+                                  onsubmit="return window.bsaConfirmSubmit ? window.bsaConfirmSubmit(this, {icon: 'warning', title: 'Tolak Peminjaman?', text: 'Apakah Anda yakin menolak peminjaman ini?', confirmText: 'Ya, Tolak', cancelText: 'Batal', confirmColor: '#B42318'}) : confirm('Apakah Anda yakin menolak peminjaman ini?');">
+                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                <input type="hidden" name="booking_id" t-att-value="booking.id"/>
+                                <input type="hidden" name="action_type" value="reject"/>
+                                <input type="hidden" name="redirect_url" t-attf-value="/my/admin/booking/#{booking.id}"/>
+                                <div class="modal-header">
+                                    <h6 class="modal-title fw-bold text-danger mb-0">Tolak Pengajuan Peminjaman</h6>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body p-4">
+                                    <p class="small text-muted mb-2">Pengajuan: <strong class="bsa-text-espresso"><t t-esc="booking.name"/></strong></p>
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-bold bsa-text-espresso">ALASAN PENOLAKAN <span class="text-danger">*</span></label>
+                                        <textarea name="catatan" class="form-control bsa-input" rows="3" required="required" placeholder="Contoh: Ruangan sedang dalam pemeliharaan atau bentrok dengan agenda Keuskupan."></textarea>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn bsa-btn-outline" data-bs-dismiss="modal">Batal</button>
+                                    <button type="submit" class="btn bsa-btn-reject">Konfirmasi Tolak</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </t>
+    </template>
+
+</odoo>

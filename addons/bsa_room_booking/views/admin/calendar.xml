@@ -1,0 +1,869 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="admin_calendar_template" name="BSA Admin Portal Calendar">
+        <t t-call="website.layout">
+            <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.css"/>
+            <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+
+            <div class="bsa-admin-shell">
+                <t t-call="bsa_room_booking.admin_portal_sidebar"/>
+
+                <main class="bsa-admin-content">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 gap-2">
+                        <div>
+                            <h4 class="fw-bold bsa-text-espresso mb-1">Jadwal Kalender Terpadu</h4>
+                            <p class="text-muted small mb-0">Pilih salah satu tanggal untuk melihat daftar peminjaman hari tersebut atau mencatat walk-in.</p>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-3">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <button type="button" class="bsa-filter-btn active" id="btn_filter_all" onclick="filterCalendar('all', this)">Semua</button>
+                                <button type="button" class="bsa-filter-btn" id="btn_filter_approved" onclick="filterCalendar('approved', this)">Disetujui</button>
+                                <button type="button" class="bsa-filter-btn" id="btn_filter_to_approve" onclick="filterCalendar('to_approve', this)">Menunggu</button>
+                                <button type="button" class="bsa-filter-btn" id="btn_filter_rejected" onclick="filterCalendar('rejected', this)">Ditolak</button>
+                            </div>
+                            <button class="btn bsa-btn-primary" data-bs-toggle="modal" data-bs-target="#modalDirectBooking" onclick="openDirectBookingModal()">
+                                Pinjamkan Langsung (Walk-In)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bsa-card p-4">
+                        <div id="bsa_admin_fullcalendar" style="min-height: 680px;"></div>
+                    </div>
+
+                    <div class="modal fade" id="modalDayBookingsList" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered modal-lg">
+                            <div class="modal-content bsa-modal-card">
+                                <div class="modal-header d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="modal-title fw-bold bsa-text-espresso mb-0" id="day_list_title">Agenda Peminjaman</h6>
+                                        <small class="text-muted" id="day_list_subtitle">-</small>
+                                    </div>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body p-4">
+                                    <div id="day_list_container">
+                                    </div>
+                                </div>
+                                <div class="modal-footer d-flex justify-content-between align-items-center">
+                                    <small id="day_list_past_note" class="text-muted" style="display: none;">
+                                        <i class="fa fa-info-circle me-1"/> Tanggal sudah berlalu — tidak dapat mencatat peminjaman baru.
+                                    </small>
+                                    <button type="button" class="btn bsa-btn-primary" id="btn_walkin_for_day" onclick="openWalkinFromDayModal()">
+                                        + Catat Peminjaman Walk-In untuk Hari Ini
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal fade" id="modalCalendarEventDetail" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered modal-lg">
+                            <div class="modal-content bsa-modal-card">
+                                <div class="modal-header d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="modal-title fw-bold bsa-text-espresso mb-0">Rincian Agenda Peminjaman</h6>
+                                        <small class="text-muted" id="cal_detail_subtitle">-</small>
+                                    </div>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body p-4">
+                                    <div class="bsa-day-booking-card d-flex justify-content-between align-items-center gap-3 mb-0">
+                                        <div class="min-w-0">
+                                            <div class="fw-bold bsa-text-espresso text-truncate mb-1" style="font-size:0.95rem;" id="cal_detail_title">-</div>
+                                            <div class="small text-muted text-truncate">
+                                                <span class="bsa-tag-room me-1" id="cal_detail_room">-</span>
+                                                · <span id="cal_detail_time">-</span> · <span id="cal_detail_user">-</span>
+                                            </div>
+                                        </div>
+                                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                            <span class="bsa-badge" id="cal_detail_status_badge">-</span>
+                                            <a href="#" id="cal_detail_page_link" class="btn btn-sm bsa-btn-outline" style="padding: 4px 10px !important; font-size: 0.76rem !important;">Lihat Detail →</a>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="modal-footer d-flex justify-content-between align-items-center">
+                                    <button type="button" class="btn bsa-btn-primary" onclick="openWalkinFromDetailModal()">
+                                        + Catat Walk-In untuk Ruangan Ini
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal fade" id="modalDirectBooking" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable">
+                            <form class="modal-content bsa-modal-card" action="/my/admin/booking/direct_create" method="post" enctype="multipart/form-data"
+                                  onsubmit="return window.bsaConfirmSubmit ? window.bsaConfirmSubmit(this, {icon: 'question', title: 'Simpan Peminjaman Langsung?', text: 'Jadwal ini akan langsung tercatat sebagai Disetujui pada kalender.', confirmText: 'Ya, Simpan', cancelText: 'Batal', confirmColor: '#4A342A'}) : confirm('Simpan peminjaman langsung ini?');">
+                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+
+                                <div class="modal-header">
+                                    <div>
+                                        <h6 class="modal-title fw-bold bsa-text-espresso mb-0">Peminjaman Langsung (Walk-In / Telepon)</h6>
+                                        <small class="text-muted">Pencatatan langsung oleh administrator, otomatis berstatus Disetujui (Approved)</small>
+                                    </div>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body p-4">
+                                    <div class="mb-3 pb-2 border-bottom">
+                                        <span class="small fw-bold bsa-text-espresso">1. RINCIAN RUANGAN, ACARA &amp; JADWAL DINAMIS</span>
+                                    </div>
+                                    <div class="row g-3 mb-3">
+                                        <div class="col-12 col-md-5">
+                                            <label class="form-label small fw-bold bsa-text-espresso">NAMA ACARA / KEGIATAN <span class="text-danger">*</span></label>
+                                            <input type="text" name="name" id="direct_name" class="form-control bsa-input" required="required" placeholder="Contoh: Rapat Koordinasi Panitia"/>
+                                        </div>
+                                        <div class="col-12 col-md-2">
+                                            <label class="form-label small fw-bold bsa-text-espresso">PESERTA <span class="text-danger">*</span></label>
+                                            <input type="number" name="jumlah_peserta" class="form-control bsa-input" value="1" min="1" required="required"/>
+                                        </div>
+                                        <div class="col-12 col-md-5">
+                                            <label class="form-label small fw-bold bsa-text-espresso">PILIH RUANGAN <span class="text-danger">*</span></label>
+                                            <select name="ruangan_id" id="admin_direct_ruangan_id" class="form-select bsa-input" required="required" onchange="onAdminDirectRoomChange()">
+                                                <t t-foreach="rooms" t-as="r">
+                                                    <option t-att-value="r.id" t-att-data-tipe="r.tipe_ruangan" t-att-data-maxunit="r.jumlah_unit or 1">
+                                                        <t t-esc="r.name"/> (<t t-esc="r.kode or 'ROOM'"/>) · Lt.<t t-esc="r.lantai or 1"/>
+                                                    </option>
+                                                </t>
+                                            </select>
+                                        </div>
+                                        <div class="col-12 col-md-6">
+                                            <label class="form-label small fw-bold bsa-text-espresso">LINGKUP / TINGKAT KEGIATAN</label>
+                                            <select name="lingkup_kegiatan" id="admin_lingkup_kegiatan" class="form-select bsa-input" onchange="var inp = document.getElementById('admin_lingkup_lain'); if (inp) inp.style.display = (this.value === 'Yang lain' ? 'block' : 'none');">
+                                                <option value="Paroki (Keuskupan Bandung)">Paroki (Keuskupan Bandung)</option>
+                                                <option value="Kategorial / Komisi / Kelompok (Keuskupan Bandung)">Kategorial / Komisi / Kelompok (Keuskupan Bandung)</option>
+                                                <option value="Kuria Keuskupan Bandung">Kuria Keuskupan Bandung</option>
+                                                <option value="Kongregasi / Tarekat Religius">Kongregasi / Tarekat Religius</option>
+                                                <option value="Sekolah (Berbagai Tingkat)">Sekolah (Berbagai Tingkat)</option>
+                                                <option value="Lingkup Nasional / Regio / Keuskupan Lain">Lingkup Nasional / Regio / Keuskupan Lain</option>
+                                                <option value="Pribadi / Keluarga / Kelompok">Pribadi / Keluarga / Kelompok</option>
+                                                <option value="Yang lain">Yang lain</option>
+                                            </select>
+                                            <input type="text" name="lingkup_kegiatan_lain" id="admin_lingkup_lain" class="form-control bsa-input mt-2" placeholder="Sebutkan lingkup kegiatan..." style="display: none;"/>
+                                        </div>
+                                        <div class="col-12 col-md-6">
+                                            <label class="form-label small fw-bold bsa-text-espresso d-block">JENIS KEGIATAN</label>
+                                            <div class="d-flex flex-wrap gap-2 mt-1">
+                                                <label class="small"><input type="checkbox" name="jenis_kegiatan" value="Rapat / Pertemuan" checked="checked"/> Rapat</label>
+                                                <label class="small"><input type="checkbox" name="jenis_kegiatan" value="Misa"/> Misa</label>
+                                                <label class="small"><input type="checkbox" name="jenis_kegiatan" value="Perayaan"/> Perayaan</label>
+                                                <label class="small"><input type="checkbox" name="jenis_kegiatan" value="Pembekalan / Seminar"/> Seminar</label>
+                                                <label class="small"><input type="checkbox" name="jenis_kegiatan" value="Yang lain" onchange="var el = document.getElementById('admin_jk_lain'); if (el) el.style.display = this.checked ? 'block' : 'none';"/> Lainnya</label>
+                                            </div>
+                                            <input type="text" name="jenis_kegiatan_lain" id="admin_jk_lain" class="form-control bsa-input mt-2" placeholder="Sebutkan jenis kegiatan..." style="display: none;"/>
+                                        </div>
+                                    </div>
+
+                                    <div id="admin_booking_mode_container" class="mb-3 p-3 rounded bg-light border">
+                                        <div class="d-flex align-items-center justify-content-between">
+                                            <div>
+                                                <label class="form-check-label small fw-bold bsa-text-espresso mb-0" for="admin_check_is_recurring">
+                                                    Pemesanan Berulang / Multi-Hari (Recurring)
+                                                </label>
+                                                <div class="text-muted" style="font-size: 0.75rem;">Aktifkan bila peminjaman berlangsung beberapa hari di jam yang sama.</div>
+                                            </div>
+                                            <div class="form-check form-switch m-0">
+                                                <input class="form-check-input" type="checkbox" name="is_recurring" value="1" id="admin_check_is_recurring"/>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div id="admin_single_slot_container">
+                                        <div class="row g-3 mb-3">
+                                            <div class="col-6">
+                                                <label class="form-label small fw-bold bsa-text-espresso" id="admin_label_waktu_mulai">WAKTU MULAI <span class="text-danger">*</span></label>
+                                                <input type="datetime-local" name="tanggal_mulai" id="direct_booking_start" step="300" class="form-control bsa-input" required="required"/>
+                                            </div>
+                                            <div class="col-6">
+                                                <label class="form-label small fw-bold bsa-text-espresso" id="admin_label_waktu_selesai">WAKTU SELESAI <span class="text-danger">*</span></label>
+                                                <input type="datetime-local" name="tanggal_selesai" id="direct_booking_end" step="300" class="form-control bsa-input" required="required"/>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div id="admin_recurring_slot_container" class="mb-3 p-3 rounded bg-light border" style="display:none;">
+                                        <div class="small fw-bold bsa-text-espresso mb-2">Rentang Tanggal &amp; Jam Harian</div>
+                                        <div class="row g-2 mb-2">
+                                            <div class="col-6">
+                                                <label class="form-label small text-muted">TANGGAL MULAI</label>
+                                                <input type="date" name="tanggal_rentang_mulai" id="admin_rec_tanggal_mulai" class="form-control bsa-input"/>
+                                            </div>
+                                            <div class="col-6">
+                                                <label class="form-label small text-muted">TANGGAL SELESAI</label>
+                                                <input type="date" name="tanggal_rentang_selesai" id="admin_rec_tanggal_selesai" class="form-control bsa-input"/>
+                                            </div>
+                                            <div class="col-6">
+                                                <label class="form-label small text-muted">JAM MULAI</label>
+                                                <input type="time" name="jam_mulai" id="admin_rec_jam_mulai" value="09:00" class="form-control bsa-input"/>
+                                            </div>
+                                            <div class="col-6">
+                                                <label class="form-label small text-muted">JAM SELESAI</label>
+                                                <input type="time" name="jam_selesai" id="admin_rec_jam_selesai" value="15:00" class="form-control bsa-input"/>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label class="form-label small text-muted d-block mb-1">HARI AKTIF</label>
+                                            <div class="d-flex flex-wrap gap-2">
+                                                <label class="btn btn-sm bsa-btn-outline" style="font-size:0.75rem;"><input type="checkbox" name="hari_aktif" value="1" checked="checked"/> Sen</label>
+                                                <label class="btn btn-sm bsa-btn-outline" style="font-size:0.75rem;"><input type="checkbox" name="hari_aktif" value="2" checked="checked"/> Sel</label>
+                                                <label class="btn btn-sm bsa-btn-outline" style="font-size:0.75rem;"><input type="checkbox" name="hari_aktif" value="3" checked="checked"/> Rab</label>
+                                                <label class="btn btn-sm bsa-btn-outline" style="font-size:0.75rem;"><input type="checkbox" name="hari_aktif" value="4" checked="checked"/> Kam</label>
+                                                <label class="btn btn-sm bsa-btn-outline" style="font-size:0.75rem;"><input type="checkbox" name="hari_aktif" value="5" checked="checked"/> Jum</label>
+                                                <label class="btn btn-sm bsa-btn-outline" style="font-size:0.75rem;"><input type="checkbox" name="hari_aktif" value="6"/> Sab</label>
+                                                <label class="btn btn-sm bsa-btn-outline" style="font-size:0.75rem;"><input type="checkbox" name="hari_aktif" value="7"/> Min</label>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="row g-3 mb-3">
+                                        <div class="col-12 col-md-6" id="container_layout_ruangan">
+                                            <label class="form-label small fw-bold bsa-text-espresso">TATA LETAK KURSI (PERTEMUAN)</label>
+                                            <select name="layout_ruangan" class="form-select bsa-input">
+                                                <option value="layout_1">Layout 1 (Classroom)</option>
+                                                <option value="layout_2">Layout 2 (U-Shape)</option>
+                                                <option value="layout_3">Layout 3 (Theater)</option>
+                                                <option value="layout_4">Layout 4 (Round Table)</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-12 col-md-6" id="container_jumlah_kamar" style="display:none;">
+                                            <label class="form-label small fw-bold bsa-text-espresso">JUMLAH KAMAR (HUNIAN)</label>
+                                            <input type="number" name="jumlah_unit" id="admin_direct_jumlah_unit" value="1" min="1" class="form-control bsa-input"/>
+                                        </div>
+                                        <div class="col-12 col-md-6">
+                                            <label class="form-label small fw-bold bsa-text-espresso d-block">TRANSPORTASI</label>
+                                            <div class="d-flex flex-wrap gap-2 mt-1">
+                                                <label class="small"><input type="checkbox" name="transportasi" value="Medium Bus (utk 23-35 org)"/> Medium Bus</label>
+                                                <label class="small"><input type="checkbox" name="transportasi" value="Big Bus (utk 40-59 org)"/> Big Bus</label>
+                                                <label class="small"><input type="checkbox" name="transportasi" value="Mobil"/> Mobil</label>
+                                                <label class="small"><input type="checkbox" name="transportasi" value="Motor"/> Motor</label>
+                                                <label class="small"><input type="checkbox" name="transportasi" value="Ojek Online"/> Ojek Online</label>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-3 p-3 rounded bg-light border">
+                                        <div class="d-flex align-items-center justify-content-between">
+                                            <label class="form-check-label small fw-bold bsa-text-espresso mb-0" for="admin_check_gladi">Jadwal Gladi Resik / Persiapan</label>
+                                            <div class="form-check form-switch m-0">
+                                                <input class="form-check-input" type="checkbox" name="ada_gladi" value="1" id="admin_check_gladi" onchange="var b = document.getElementById('admin_gladi_box'); if (b) b.style.display = this.checked ? 'flex' : 'none';"/>
+                                            </div>
+                                        </div>
+                                        <div id="admin_gladi_box" class="row g-2 mt-2" style="display: none;">
+                                            <div class="col-6">
+                                                <label class="form-label small text-muted">MULAI GLADI</label>
+                                                <input type="datetime-local" name="gladi_mulai" class="form-control bsa-input"/>
+                                            </div>
+                                            <div class="col-6">
+                                                <label class="form-label small text-muted">SELESAI GLADI</label>
+                                                <input type="datetime-local" name="gladi_selesai" class="form-control bsa-input"/>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div id="admin_extra_hunian_section" class="mb-3 p-3 rounded bg-light border">
+                                        <div class="d-flex align-items-center justify-content-between">
+                                            <label class="form-check-label small fw-bold bsa-text-espresso mb-0" for="admin_check_hunian">Tambahan Kamar Hunian (Menginap)</label>
+                                            <div class="form-check form-switch m-0">
+                                                <input class="form-check-input" type="checkbox" name="butuh_hunian" value="1" id="admin_check_hunian" onchange="var b = document.getElementById('admin_hunian_box'); if (b) b.style.display = this.checked ? 'flex' : 'none';"/>
+                                            </div>
+                                        </div>
+                                        <div id="admin_hunian_box" class="row g-2 mt-2" style="display: none;">
+                                            <div class="col-12 col-md-4">
+                                                <label class="form-label small text-muted">TIPE KAMAR HUNIAN</label>
+                                                <select name="hunian_ruangan_id" class="form-select bsa-input">
+                                                    <option value="">-- Pilih Kamar --</option>
+                                                    <t t-foreach="rooms" t-as="hr">
+                                                        <t t-if="hr.tipe_ruangan == 'hunian'">
+                                                            <option t-att-value="hr.id"><t t-esc="hr.name"/> (<t t-esc="hr.tipe_bed or 'Twin Bed'"/>)</option>
+                                                        </t>
+                                                    </t>
+                                                </select>
+                                            </div>
+                                            <div class="col-6 col-md-2">
+                                                <label class="form-label small text-muted">JML KAMAR</label>
+                                                <input type="number" name="hunian_jumlah_kamar" class="form-control bsa-input" min="1" value="1"/>
+                                            </div>
+                                            <div class="col-6 col-md-2">
+                                                <label class="form-label small text-muted">PENGHUNI</label>
+                                                <input type="number" name="hunian_jumlah_penghuni" class="form-control bsa-input" min="1" value="1"/>
+                                            </div>
+                                            <div class="col-6 col-md-2">
+                                                <label class="form-label small text-muted">CHECK-IN</label>
+                                                <input type="datetime-local" name="hunian_checkin" class="form-control bsa-input"/>
+                                            </div>
+                                            <div class="col-6 col-md-2">
+                                                <label class="form-label small text-muted">CHECK-OUT</label>
+                                                <input type="datetime-local" name="hunian_checkout" class="form-control bsa-input"/>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="mt-4 mb-3 pb-2 border-bottom">
+                                        <span class="small fw-bold bsa-text-espresso">2. KEBUTUHAN LITURGI, KATERING, SARPRAS &amp; REKOMENDASI</span>
+                                    </div>
+
+                                    <div class="mb-3 p-3 rounded bg-light border">
+                                        <div class="d-flex align-items-center justify-content-between">
+                                            <label class="form-check-label small fw-bold bsa-text-espresso mb-0" for="admin_check_misa">Memerlukan Perayaan Misa</label>
+                                            <div class="form-check form-switch m-0">
+                                                <input class="form-check-input" type="checkbox" name="ada_misa" value="1" id="admin_check_misa" onchange="var b = document.getElementById('admin_misa_box'); if (b) b.style.display = this.checked ? 'flex' : 'none';"/>
+                                            </div>
+                                        </div>
+                                        <div id="admin_misa_box" class="row g-2 mt-2" style="display: none;">
+                                            <div class="col-12 col-md-4">
+                                                <label class="form-label small text-muted">WAKTU MISA</label>
+                                                <input type="datetime-local" name="waktu_misa" class="form-control bsa-input"/>
+                                            </div>
+                                            <div class="col-12 col-md-4">
+                                                <label class="form-label small text-muted">NAMA PASTOR</label>
+                                                <input type="text" name="nama_pastor" class="form-control bsa-input" placeholder="Romo Paroki"/>
+                                            </div>
+                                            <div class="col-12 col-md-4">
+                                                <label class="form-label small text-muted">RUANGAN MISA</label>
+                                                <select name="tempat_misa" class="form-select bsa-input">
+                                                    <option value="">-- Pilih Ruangan --</option>
+                                                    <t t-foreach="misa_rooms or rooms" t-as="mr">
+                                                        <option t-att-value="'%s - Lt.%s' % (mr.name, mr.lantai or 1)"><t t-esc="mr.name"/> - Lt.<t t-esc="mr.lantai or 1"/></option>
+                                                    </t>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-3 p-3 rounded bg-light border">
+                                        <div class="d-flex align-items-center justify-content-between">
+                                            <label class="form-check-label small fw-bold bsa-text-espresso mb-0" for="admin_check_katering">Koordinasi Layanan Katering / Konsumsi</label>
+                                            <div class="form-check form-switch m-0">
+                                                <input class="form-check-input" type="checkbox" name="ada_katering" value="1" id="admin_check_katering" onchange="var b = document.getElementById('admin_katering_box'); if (b) b.style.display = this.checked ? 'flex' : 'none';"/>
+                                            </div>
+                                        </div>
+                                        <div id="admin_katering_box" class="row g-2 mt-2" style="display: none;">
+                                            <div class="col-12 col-md-4">
+                                                <label class="form-label small text-muted">SUMBER KATERING</label>
+                                                <select name="sumber_katering" class="form-select bsa-input">
+                                                    <option value="catering_bsa">Catering BSA</option>
+                                                    <option value="catering_luar">Catering diluar BSA</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-12 col-md-4">
+                                                <label class="form-label small text-muted d-block">PENYAJIAN</label>
+                                                <div class="d-flex gap-2 mt-1">
+                                                    <label class="small"><input type="checkbox" name="jenis_penyajian_konsumsi" value="Prasmanan"/> Prasmanan</label>
+                                                    <label class="small"><input type="checkbox" name="jenis_penyajian_konsumsi" value="Box/Bento/Dus/Kemasan"/> Box/Dus</label>
+                                                </div>
+                                            </div>
+                                            <div class="col-12 col-md-4">
+                                                <label class="form-label small text-muted d-block">KATEGORI</label>
+                                                <div class="d-flex gap-2 mt-1">
+                                                    <label class="small"><input type="checkbox" name="kategori_konsumsi" value="Snack"/> Snack</label>
+                                                    <label class="small"><input type="checkbox" name="kategori_konsumsi" value="Makan Berat"/> Makan Berat</label>
+                                                </div>
+                                            </div>
+                                            <div class="col-12 col-md-6">
+                                                <label class="form-label small text-muted">TEMPAT PENYAJIAN</label>
+                                                <select name="tempat_konsumsi" class="form-select bsa-input">
+                                                    <option value="">-- Pilih Ruangan --</option>
+                                                    <t t-foreach="konsumsi_rooms or rooms" t-as="kr">
+                                                        <option t-att-value="'%s - Lt.%s' % (kr.name, kr.lantai or 1)"><t t-esc="kr.name"/> - Lt.<t t-esc="kr.lantai or 1"/></option>
+                                                    </t>
+                                                </select>
+                                            </div>
+                                            <div class="col-12 col-md-6">
+                                                <label class="form-label small text-muted">CATATAN KONSUMSI</label>
+                                                <input type="text" name="catatan_konsumsi" class="form-control bsa-input" placeholder="Contoh: Snack 09.30 &amp; Makan siang 12.00"/>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-3" t-if="facilities_all">
+                                        <label class="form-label small fw-bold bsa-text-espresso d-block mb-2">TAMBAHAN SARPRAS (CENTANG UNTUK ISI JUMLAH)</label>
+                                        <div class="d-flex flex-wrap gap-2">
+                                            <t t-foreach="facilities_all" t-as="fac">
+                                                <div t-if="fac.total_stok == 0 or fac.stok_tersedia_terpisah &gt; 0" class="bsa-choice-pill d-inline-flex align-items-center gap-1">
+                                                    <label class="d-inline-flex align-items-center gap-1 m-0" style="cursor: pointer;">
+                                                        <input type="checkbox" class="admin-sarpras-toggle" t-att-data-fac-id="fac.id" onchange="toggleAdminSarprasQty(this)"/>
+                                                        <span class="text-lowercase"><t t-esc="fac.name"/></span>
+                                                    </label>
+                                                    <input type="number"
+                                                           t-attf-name="fasilitas_qty_#{fac.id}"
+                                                           t-attf-id="admin_fasilitas_qty_#{fac.id}"
+                                                           min="1"
+                                                           t-att-max="fac.stok_tersedia_terpisah if fac.total_stok &gt; 0 else None"
+                                                           value="0"
+                                                           disabled="disabled"
+                                                           style="display: none; width: 64px; padding: 1px 6px; font-size: 0.78rem; border: 1px solid #C8B6A2; border-radius: 999px; text-align: center; background-color: #FFFFFF; color: #4A342A;"
+                                                           onclick="event.stopPropagation();"/>
+                                                </div>
+                                            </t>
+                                        </div>
+                                    </div>
+
+                                    <div class="row g-3 mb-3">
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label small fw-bold bsa-text-espresso">AFILIASI KEGIATAN</label>
+                                            <select name="is_kegiatan_pastoral" class="form-select bsa-input">
+                                                <option value="1">Pastoral Keuskupan</option>
+                                                <option value="0">Non-Pastoral / Umum</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label small fw-bold bsa-text-espresso">NAMA PEMBERI REKOMENDASI</label>
+                                            <input type="text" name="nama_rekomendasi" class="form-control bsa-input" placeholder="Pastor Paroki / Ketua Komisi"/>
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label small fw-bold bsa-text-espresso">JABATAN REKOMENDASI</label>
+                                            <input type="text" name="jabatan_rekomendasi" class="form-control bsa-input" placeholder="Pastor Paroki / Ketua"/>
+                                        </div>
+                                        <div class="col-12">
+                                            <label class="form-label small fw-bold bsa-text-espresso">CATATAN / KEPERLUAN ACARA</label>
+                                            <textarea name="alasan" rows="2" class="form-control bsa-input" placeholder="Catatan tambahan keperluan acara atau sarpras..."></textarea>
+                                        </div>
+                                    </div>
+
+                                    <div class="mt-4 mb-3 pb-2 border-bottom">
+                                        <span class="small fw-bold bsa-text-espresso">3. DATA PEMOHON / PIC WALK-IN</span>
+                                    </div>
+                                    <div class="row g-3">
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label small fw-bold bsa-text-espresso">NAMA PEMOHON / PIC <span class="text-danger">*</span></label>
+                                            <input type="text" name="peminjam_nama" id="direct_peminjam_nama" class="form-control bsa-input" required="required" placeholder="Bpk. Antonius / PIC Acara"/>
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label small fw-bold bsa-text-espresso">NOMOR TELEPON / WHATSAPP <span class="text-danger">*</span></label>
+                                            <input type="text" name="peminjam_telepon" id="direct_peminjam_telepon" class="form-control bsa-input" required="required" placeholder="08xxxxxxxxxx"/>
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label small fw-bold bsa-text-espresso">ASAL PAROKI / KOMUNITAS</label>
+                                            <input type="text" name="peminjam_organization" class="form-control bsa-input" placeholder="Paroki / Komunitas / Instansi"/>
+                                        </div>
+                                        <div class="col-12 col-md-4">
+                                            <label class="form-label small fw-bold bsa-text-espresso">JABATAN PIC</label>
+                                            <input type="text" name="peminjam_jabatan" class="form-control bsa-input" placeholder="Ketua Seksi / Panitia"/>
+                                        </div>
+                                        <div class="col-12 col-md-8">
+                                            <label class="form-label small fw-bold bsa-text-espresso">ALAMAT DOMISILI / SEKRETARIAT</label>
+                                            <input type="text" name="peminjam_alamat" class="form-control bsa-input" placeholder="Alamat lengkap pemohon / komunitas"/>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn bsa-btn-outline" data-bs-dismiss="modal">Batal</button>
+                                    <button type="submit" class="btn bsa-btn-primary">Terbitkan Reservasi Walk-In</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <script type="text/javascript">
+                        var adminCalendarInstance = null;
+                        var allCalendarEvents = [];
+                        var currentCalendarFilter = 'all';
+                        var selectedDateForWalkin = null;
+                        var selectedRoomIdForWalkin = null;
+
+                        function showBsModalSafe(modalId) {
+                            var el = document.getElementById(modalId);
+                            if (!el) return;
+                            try {
+                                if (typeof bootstrap !== 'undefined' &amp;&amp; bootstrap.Modal) {
+                                    var m = bootstrap.Modal.getOrCreateInstance(el);
+                                    m.show();
+                                    return;
+                                }
+                            } catch (e) {}
+                            if (window.jQuery &amp;&amp; typeof jQuery(el).modal === 'function') {
+                                jQuery(el).modal('show');
+                                return;
+                            }
+                            if (el.parentNode !== document.body) {
+                                document.body.appendChild(el);
+                            }
+                            el.classList.add('show');
+                            el.style.display = 'block';
+                            el.style.zIndex = '1060';
+                            el.setAttribute('aria-modal', 'true');
+                            el.removeAttribute('aria-hidden');
+                            document.body.classList.add('modal-open');
+                            if (!document.querySelector('.bsa-fallback-backdrop')) {
+                                var bdrop = document.createElement('div');
+                                bdrop.className = 'modal-backdrop fade show bsa-fallback-backdrop';
+                                bdrop.onclick = function() { hideBsModalSafe(modalId); };
+                                document.body.appendChild(bdrop);
+                            }
+                            el.querySelectorAll('[data-bs-dismiss="modal"]').forEach(function(b) {
+                                b.onclick = function() { hideBsModalSafe(modalId); };
+                            });
+                        }
+
+                        function hideBsModalSafe(modalId) {
+                            var el = document.getElementById(modalId);
+                            if (!el) return;
+                            try {
+                                if (typeof bootstrap !== 'undefined' &amp;&amp; bootstrap.Modal) {
+                                    var m = bootstrap.Modal.getInstance(el);
+                                    if (m) { m.hide(); return; }
+                                }
+                            } catch (e) {}
+                            if (window.jQuery &amp;&amp; typeof jQuery(el).modal === 'function') {
+                                jQuery(el).modal('hide');
+                                return;
+                            }
+                            el.classList.remove('show');
+                            el.style.display = 'none';
+                            el.removeAttribute('aria-modal');
+                            el.setAttribute('aria-hidden', 'true');
+                            document.body.classList.remove('modal-open');
+                            document.querySelectorAll('.bsa-fallback-backdrop').forEach(function(b) {
+                                if (b.parentNode) b.parentNode.removeChild(b);
+                            });
+                        }
+
+                        function filterCalendar(filterType, btnElement) {
+                            currentCalendarFilter = filterType;
+                            document.querySelectorAll('.bsa-filter-btn').forEach(function(btn) {
+                                btn.classList.remove('active');
+                            });
+                            if (btnElement) btnElement.classList.add('active');
+
+                            if (adminCalendarInstance) {
+                                adminCalendarInstance.refetchEvents();
+                            }
+                        }
+
+                        function openWalkinFromDayModal() {
+                            hideBsModalSafe('modalDayBookingsList');
+                            openDirectBookingModal(selectedDateForWalkin);
+                        }
+
+                        function openWalkinFromDetailModal() {
+                            hideBsModalSafe('modalCalendarEventDetail');
+                            openDirectBookingModal(selectedDateForWalkin, selectedRoomIdForWalkin);
+                        }
+
+                        function openDirectBookingModal(prefilledDate, prefilledRoomId) {
+                            var baseDate = prefilledDate ? new Date(prefilledDate + 'T09:00:00') : new Date();
+                            if (isNaN(baseDate.getTime())) baseDate = new Date();
+
+                            var startStr = baseDate.toISOString().slice(0, 16);
+                            var end = new Date(baseDate.getTime() + 2 * 60 * 60 * 1000);
+                            var endStr = end.toISOString().slice(0, 16);
+
+                            var startInput = document.getElementById('direct_booking_start');
+                            var endInput = document.getElementById('direct_booking_end');
+                            if (startInput) startInput.value = startStr;
+                            if (endInput) endInput.value = endStr;
+
+                            var sel = document.getElementById('admin_direct_ruangan_id');
+                            if (sel &amp;&amp; prefilledRoomId) {
+                                sel.value = prefilledRoomId;
+                            }
+                            onAdminDirectRoomChange();
+
+                            showBsModalSafe('modalDirectBooking');
+                        }
+
+                        function onAdminDirectRoomChange() {
+                            var sel = document.getElementById('admin_direct_ruangan_id');
+                            if (!sel) return;
+                            var opt = sel.options[sel.selectedIndex];
+                            var tipe = opt ? opt.getAttribute('data-tipe') : 'pertemuan';
+
+                            var layoutBox = document.getElementById('container_layout_ruangan');
+                            var kamarBox = document.getElementById('container_jumlah_kamar');
+                            var startLabel = document.getElementById('admin_label_waktu_mulai');
+                            var endLabel = document.getElementById('admin_label_waktu_selesai');
+
+                            var extraHunianSec = document.getElementById('admin_extra_hunian_section');
+                            if (tipe === 'hunian') {
+                                if (extraHunianSec) extraHunianSec.style.display = 'none';
+                                if (layoutBox) layoutBox.style.display = 'none';
+                                if (kamarBox) kamarBox.style.display = 'block';
+                                if (startLabel) startLabel.innerText = 'WAKTU CHECK-IN';
+                                if (endLabel) endLabel.innerText = 'WAKTU CHECK-OUT';
+                            } else {
+                                if (extraHunianSec) extraHunianSec.style.display = 'block';
+                                if (layoutBox) layoutBox.style.display = 'block';
+                                if (kamarBox) kamarBox.style.display = 'none';
+                                if (startLabel) startLabel.innerText = 'WAKTU MULAI';
+                                if (endLabel) endLabel.innerText = 'WAKTU SELESAI';
+                            }
+                        }
+
+                        function toggleAdminSarprasQty(cb) {
+                            if (!cb) return;
+                            var facId = cb.getAttribute('data-fac-id');
+                            var inp = document.getElementById('admin_fasilitas_qty_' + facId);
+                            if (inp) {
+                                inp.disabled = !cb.checked;
+                                inp.style.display = cb.checked ? 'inline-block' : 'none';
+                                inp.value = cb.checked ? (parseInt(inp.value || '0', 10) > 0 ? inp.value : '1') : '0';
+                            }
+                        }
+
+                        function initAdminCalendar() {
+                            var calendarEl = document.getElementById('bsa_admin_fullcalendar');
+                            if (!calendarEl || adminCalendarInstance) return;
+
+                            adminCalendarInstance = new FullCalendar.Calendar(calendarEl, {
+                                initialView: 'dayGridMonth',
+                                headerToolbar: {
+                                    left: 'prev,next today',
+                                    center: 'title',
+                                    right: 'dayGridMonth,timeGridWeek,timeGridDay,listMonth'
+                                },
+                                locale: 'id',
+                                buttonText: {
+                                    today: 'Hari Ini',
+                                    month: 'Bulan',
+                                    week: 'Minggu',
+                                    day: 'Hari',
+                                    list: 'List'
+                                },
+                                noEventsText: 'Tidak ada agenda pada periode ini.',
+                                events: function(info, successCallback, failureCallback) {
+                                    fetch('/my/admin/calendar/events', {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({ jsonrpc: '2.0', method: 'call', params: {} })
+                                    })
+                                    .then(function(res) {
+                                        if (!res.ok) throw new Error("HTTP " + res.status);
+                                        return res.json();
+                                    })
+                                    .then(function(data) {
+                                        if (data &amp;&amp; data.error) {
+                                            console.warn("Calendar RPC warning:", data.error);
+                                            successCallback([]);
+                                            return;
+                                        }
+                                        allCalendarEvents = (data &amp;&amp; data.result) ? data.result : [];
+                                        var filtered = allCalendarEvents;
+                                        if (currentCalendarFilter !== 'all') {
+                                            filtered = allCalendarEvents.filter(function(ev) {
+                                                var raw = ev.extendedProps ? ev.extendedProps.state_raw : '';
+                                                return raw === currentCalendarFilter;
+                                            });
+                                        }
+                                        successCallback(filtered);
+                                    })
+                                    .catch(function(err) {
+                                        console.warn("Calendar load error:", err);
+                                        successCallback([]);
+                                    });
+                                },
+
+                                dateClick: function(info) {
+                                    try {
+                                        var dateOnly = (info.dateStr || '').slice(0, 10);
+                                        selectedDateForWalkin = dateOnly;
+                                        var clickedDate = new Date(dateOnly + 'T00:00:00');
+                                        var dateFormatted = isNaN(clickedDate.getTime()) ? dateOnly : clickedDate.toLocaleDateString('id-ID', {
+                                            weekday: 'long',
+                                            year: 'numeric',
+                                            month: 'long',
+                                            day: 'numeric'
+                                        });
+
+                                        document.getElementById('day_list_title').innerText = 'Agenda Peminjaman';
+                                        document.getElementById('day_list_subtitle').innerText = dateFormatted;
+
+                                        var nowCal = new Date();
+                                        var padCal = function(n) { return (n &lt; 10 ? '0' : '') + n; };
+                                        var todayCalStr = nowCal.getFullYear() + '-' + padCal(nowCal.getMonth() + 1) + '-' + padCal(nowCal.getDate());
+                                        var isPastDay = dateOnly &lt; todayCalStr;
+                                        var btnWalkinDay = document.getElementById('btn_walkin_for_day');
+                                        var pastDayNote = document.getElementById('day_list_past_note');
+                                        if (btnWalkinDay) btnWalkinDay.style.display = isPastDay ? 'none' : 'inline-block';
+                                        if (pastDayNote) pastDayNote.style.display = isPastDay ? 'inline-block' : 'none';
+
+                                        var container = document.getElementById('day_list_container');
+                                        container.innerHTML = '<div class="text-center py-4 text-muted">Memuat daftar peminjaman...</div>';
+
+                                        showBsModalSafe('modalDayBookingsList');
+
+                                        fetch('/my/admin/calendar/date_bookings', {
+                                            method: 'POST',
+                                            headers: { 'Content-Type': 'application/json' },
+                                            body: JSON.stringify({ jsonrpc: '2.0', method: 'call', params: { date_str: dateOnly } })
+                                        })
+                                        .then(function(res) {
+                                            if (!res.ok) throw new Error("HTTP " + res.status);
+                                            return res.json();
+                                        })
+                                        .then(function(data) {
+                                            if (data &amp;&amp; data.error) {
+                                                container.innerHTML = '<div class="text-center py-4 text-muted">Belum ada agenda pada tanggal ini.</div>';
+                                                return;
+                                            }
+                                            var bookings = (data &amp;&amp; data.result) ? data.result : [];
+                                            if (bookings.length === 0) {
+                                                container.innerHTML = '<div class="text-center py-5 text-muted">' +
+                                                    '<p class="mb-2 fw-bold bsa-text-espresso" style="font-size:1rem;">Belum ada peminjaman untuk hari ini</p>' +
+                                                    '</div>';
+                                            } else {
+                                                var html = '';
+                                                bookings.forEach(function(b) {
+                                                    var badgeClass = 'bsa-badge-khaki';
+                                                    if (b.state === 'approved') badgeClass = 'bsa-badge-approved';
+                                                    else if (b.state === 'to_approve') badgeClass = 'bsa-badge-pending';
+                                                    else if (b.state === 'rejected') badgeClass = 'bsa-badge-rejected';
+
+                                                    var encoded = encodeURIComponent(JSON.stringify(b)).replace(/'/g, '%27');
+                                                    var jamText = b.hours_formatted || (b.start_formatted + ' - ' + b.end_formatted);
+                                                    var detailUrl = b.detail_url || ('/my/admin/booking/' + b.id);
+
+                                                    var walkinBadge = b.is_walkin ? ' <span class="bsa-badge bsa-badge-khaki ms-1" style="font-size:0.68rem;">Walk-In (Admin)</span>' : '';
+
+                                                    html += '<div role="button" tabindex="0" onclick="showBookingDetailFromCard(\'' + encoded + '\')" class="bsa-day-booking-card d-flex justify-content-between align-items-center gap-3" style="cursor: pointer;">' +
+                                                        '<div class="min-w-0">' +
+                                                            '<div class="fw-bold bsa-text-espresso text-truncate mb-1" style="font-size:0.95rem;">' + (b.name || '-') + walkinBadge + '</div>' +
+                                                            '<div class="small text-muted text-truncate">' +
+                                                                '<span class="bsa-tag-room me-1">' + (b.ruangan_name || '-') + '</span> ' +
+                                                                '· ' + jamText + ' · ' + (b.peminjam || '-') +
+                                                            '</div>' +
+                                                        '</div>' +
+                                                        '<div class="d-flex align-items-center gap-2 flex-shrink-0">' +
+                                                            '<span class="bsa-badge ' + badgeClass + '">' + (b.state_label || '-') + '</span>' +
+                                                            '<a href="' + detailUrl + '" onclick="event.stopPropagation();" class="btn btn-sm bsa-btn-outline" style="padding: 4px 10px !important; font-size: 0.76rem !important;">Lihat Detail →</a>' +
+                                                        '</div>' +
+                                                    '</div>';
+                                                });
+                                                container.innerHTML = html;
+                                            }
+                                        })
+                                        .catch(function(err) {
+                                            console.warn("Date bookings error:", err);
+                                            container.innerHTML = '<div class="text-center py-4 text-muted">Tidak dapat memuat agenda untuk tanggal ini.</div>';
+                                        });
+                                    } catch (err) {
+                                        console.warn("dateClick handler error:", err);
+                                    }
+                                },
+
+                                eventClick: function(info) {
+                                    var props = info.event.extendedProps || {};
+                                    showBookingDetailFromProps(props, info.event.title, info.event.start, info.event.end);
+                                }
+                            });
+                            adminCalendarInstance.render();
+                        }
+
+                        function showBookingDetailFromCard(bookingJsonEncoded) {
+                            var b = JSON.parse(decodeURIComponent(bookingJsonEncoded));
+                            selectedRoomIdForWalkin = b.ruangan_id;
+                            if (b.tanggal_mulai) {
+                                selectedDateForWalkin = b.tanggal_mulai.split(' ')[0];
+                            }
+
+                            hideBsModalSafe('modalDayBookingsList');
+
+                            document.getElementById('cal_detail_subtitle').innerText = b.start_formatted || '-';
+                            document.getElementById('cal_detail_title').innerText = b.name || '-';
+                            document.getElementById('cal_detail_room').innerText = (b.ruangan_name || '-') + (b.ruangan_kode ? ' (' + b.ruangan_kode + ')' : '');
+                            document.getElementById('cal_detail_time').innerText = b.hours_formatted || ((b.start_formatted || '-') + ' - ' + (b.end_formatted || '-'));
+                            document.getElementById('cal_detail_user').innerText = b.peminjam || '-';
+
+                            var badge = document.getElementById('cal_detail_status_badge');
+                            badge.innerText = b.state_label || '-';
+                            badge.className = 'bsa-badge ' + (b.state === 'approved' ? 'bsa-badge-approved' : (b.state === 'to_approve' ? 'bsa-badge-pending' : 'bsa-badge-rejected'));
+
+                            var pageLink = document.getElementById('cal_detail_page_link');
+                            if (pageLink) pageLink.href = b.detail_url || ('/my/admin/booking/' + b.id);
+
+                            showBsModalSafe('modalCalendarEventDetail');
+                        }
+
+                        function showBookingDetailFromProps(props, title, startObj, endObj) {
+                            selectedRoomIdForWalkin = props.ruangan_id;
+                            if (startObj) {
+                                selectedDateForWalkin = startObj.toISOString().split('T')[0];
+                            }
+
+                            var sText = startObj ? startObj.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-';
+                            var eText = endObj ? endObj.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-';
+                            document.getElementById('cal_detail_subtitle').innerText = startObj ? startObj.toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : '-';
+                            document.getElementById('cal_detail_title').innerText = props.name || title;
+                            document.getElementById('cal_detail_room').innerText = props.ruangan || '-';
+                            document.getElementById('cal_detail_time').innerText = sText + ' - ' + eText;
+                            document.getElementById('cal_detail_user').innerText = props.peminjam || '-';
+
+                            var badge = document.getElementById('cal_detail_status_badge');
+                            badge.innerText = props.status || '-';
+                            badge.className = 'bsa-badge ' + (props.state_raw === 'approved' ? 'bsa-badge-approved' : (props.state_raw === 'to_approve' ? 'bsa-badge-pending' : 'bsa-badge-rejected'));
+
+                            var pageLink = document.getElementById('cal_detail_page_link');
+                            if (pageLink) pageLink.href = props.detail_url || ('/my/admin/booking/' + (props.booking_id || ''));
+
+                            showBsModalSafe('modalCalendarEventDetail');
+                        }
+
+                        document.addEventListener('DOMContentLoaded', function() {
+                            initAdminCalendar();
+
+                            var startSingle = document.getElementById('direct_booking_start');
+                            var endSingle = document.getElementById('direct_booking_end');
+                            var now = new Date();
+                            var pad2 = function(n) { return (n &lt; 10 ? '0' : '') + n; };
+                            var rMin = Math.ceil(now.getMinutes() / 5) * 5;
+                            var minDt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), rMin, 0);
+                            var minIso = minDt.getFullYear() + '-' + pad2(minDt.getMonth() + 1) + '-' + pad2(minDt.getDate()) + 'T' + pad2(minDt.getHours()) + ':' + pad2(minDt.getMinutes());
+                            var todayDate = now.getFullYear() + '-' + pad2(now.getMonth() + 1) + '-' + pad2(now.getDate());
+                            if (startSingle) {
+                                startSingle.min = minIso;
+                                startSingle.addEventListener('change', function() {
+                                    if (startSingle.value &amp;&amp; endSingle) {
+                                        endSingle.min = startSingle.value;
+                                        if (endSingle.value &amp;&amp; endSingle.value &lt;= startSingle.value) endSingle.value = '';
+                                    }
+                                });
+                            }
+                            if (endSingle) endSingle.min = minIso;
+                            var recS = document.getElementById('admin_rec_tanggal_mulai');
+                            var recE = document.getElementById('admin_rec_tanggal_selesai');
+                            var addDayAdmin = function(ds) {
+                                var d = new Date(ds + 'T00:00:00');
+                                d.setDate(d.getDate() + 1);
+                                return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+                            };
+                            if (recS) {
+                                recS.min = todayDate;
+                                recS.addEventListener('change', function() {
+                                    if (recS.value &amp;&amp; recE) {
+                                        var nxt = addDayAdmin(recS.value);
+                                        recE.min = nxt;
+                                        if (recE.value &amp;&amp; recE.value &lt;= recS.value) recE.value = nxt;
+                                    }
+                                });
+                            }
+                            if (recE) recE.min = addDayAdmin(todayDate);
+
+                            var recCheck = document.getElementById('admin_check_is_recurring');
+                            if (recCheck) {
+                                recCheck.addEventListener('change', function() {
+                                    var singleContainer = document.getElementById('admin_single_slot_container');
+                                    var recContainer = document.getElementById('admin_recurring_slot_container');
+                                    var startSingle = document.getElementById('direct_booking_start');
+                                    var endSingle = document.getElementById('direct_booking_end');
+
+                                    if (this.checked) {
+                                        singleContainer.style.display = 'none';
+                                        recContainer.style.display = 'block';
+                                        if (startSingle) startSingle.required = false;
+                                        if (endSingle) endSingle.required = false;
+                                    } else {
+                                        singleContainer.style.display = 'block';
+                                        recContainer.style.display = 'none';
+                                        if (startSingle) startSingle.required = true;
+                                        if (endSingle) endSingle.required = true;
+                                    }
+                                });
+                            }
+                        });
+                    </script>
+                </main>
+            </div>
+        </t>
+    </template>
+
+</odoo>

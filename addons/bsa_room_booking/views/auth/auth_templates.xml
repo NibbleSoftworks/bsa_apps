@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="bsa_custom_login_header" inherit_id="web.login" name="BSA Custom Login Header &amp; Palette">
+        <xpath expr="//div[@id='oe_structure_login_top']" position="inside">
+            <div class="mb-2">
+                <a href="/peminjaman/calendar" class="bsa-back-link">
+                    ← Kembali ke Kalender
+                </a>
+            </div>
+
+            <div class="text-center bsa-login-branding">
+                <h5 style="color: #4A342A; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 2px; font-size: 1.15rem;">Portal Ruang BSA</h5>
+                <p style="color: #7D5A44; font-size: 0.78rem; margin-bottom: 4px; font-weight: 500;">
+                    Masuk untuk mengajukan atau mengelola peminjaman ruangan
+                </p>
+            </div>
+            <script type="text/javascript">
+                document.addEventListener('DOMContentLoaded', function () {
+                    setTimeout(function () {
+                        var form = document.querySelector('.oe_website_login_container .oe_login_form');
+                        var sw = document.querySelector('owl-component[name="web.user_switch"]');
+                        var hasSwitchContent = sw &amp;&amp; sw.children &amp;&amp; sw.children.length &gt; 0;
+                        if (form &amp;&amp; form.classList.contains('d-none') &amp;&amp; !hasSwitchContent) {
+                            form.classList.remove('d-none');
+                        }
+                    }, 500);
+                });
+            </script>
+        </xpath>
+    </template>
+
+    <template id="bsa_custom_signup" inherit_id="auth_signup.signup" name="BSA Custom Signup Header">
+        <xpath expr="//div[@id='oe_structure_signup_top']" position="inside">
+            <div class="mb-2">
+                <a href="/peminjaman/calendar" class="bsa-back-link">
+                    ← Kembali ke Kalender
+                </a>
+            </div>
+
+            <div class="text-center bsa-login-branding">
+                <h5 style="color: #4A342A; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 2px; font-size: 1.15rem;">Portal Ruang BSA</h5>
+                <p style="color: #7D5A44; font-size: 0.78rem; margin-bottom: 4px; font-weight: 500;">
+                    Daftarkan akun untuk mengajukan peminjaman ruangan
+                </p>
+            </div>
+        </xpath>
+    </template>
+
+</odoo>

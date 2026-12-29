@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_peminjaman_ruangan_user,access.peminjaman.ruangan.user,model_peminjaman_ruangan,base.group_user,1,1,1,1
+access_master_ruangan_user,master.ruangan.user,model_master_ruangan,base.group_user,1,1,1,1
+access_master_kategori_ruangan_user,master.kategori.ruangan.user,model_master_kategori_ruangan,base.group_user,1,1,1,1
+access_master_fasilitas_user,master.fasilitas.user,model_master_fasilitas,base.group_user,1,1,1,1
+access_peminjaman_fasilitas_line_user,peminjaman.fasilitas.line.user,model_peminjaman_fasilitas_line,base.group_user,1,1,1,1
+access_peminjaman_guest_user,peminjaman.guest.user,model_peminjaman_guest,base.group_user,1,1,1,1

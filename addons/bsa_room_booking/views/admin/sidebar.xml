@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="admin_portal_sidebar" name="Admin Portal Sidebar">
+        <aside class="bsa-admin-sidebar">
+            <div>
+                <div class="bsa-sidebar-header">
+                    <h5 class="bsa-sidebar-title">Bumi Silih Asih (BSA)</h5>
+                    <small class="bsa-sidebar-subtitle">Admin Fasilitas Keuskupan</small>
+                </div>
+                <nav class="bsa-sidebar-nav">
+                    <a href="/my/admin/dashboard" t-attf-class="bsa-sidebar-item #{'active' if page_name == 'admin_dashboard' else ''}">
+                        <span>Dashboard</span>
+                    </a>
+                    <a href="/my/admin/approvals" t-attf-class="bsa-sidebar-item #{'active' if page_name == 'admin_approvals' else ''}">
+                        <span>Persetujuan</span>
+                        <span class="bsa-sidebar-badge" t-if="pending_count and pending_count > 0">
+                            <t t-esc="pending_count"/>
+                        </span>
+                    </a>
+                    <a href="/my/admin/calendar" t-attf-class="bsa-sidebar-item #{'active' if page_name == 'admin_calendar' else ''}">
+                        <span>Jadwal Kalender</span>
+                    </a>
+                    <a href="/my/admin/rooms" t-attf-class="bsa-sidebar-item #{'active' if page_name == 'admin_rooms' else ''}">
+                        <span>Kelola Ruang dan Fasilitas</span>
+                    </a>
+                    <a href="/my/admin/users" t-attf-class="bsa-sidebar-item #{'active' if page_name == 'admin_users' else ''}">
+                        <span>Kelola User</span>
+                    </a>
+                </nav>
+            </div>
+            <div>
+                <div class="bsa-sidebar-divider"></div>
+                <nav class="bsa-sidebar-nav">
+                    <a href="/web/session/logout" class="bsa-sidebar-item bsa-sidebar-danger">
+                        <span>Keluar</span>
+                    </a>
+                </nav>
+            </div>
+            <script type="text/javascript">
+                document.addEventListener('DOMContentLoaded', function () {
+                    var sidebar = document.querySelector('.bsa-admin-sidebar');
+                    if (!sidebar || document.getElementById('bsaMobileAdminMenu')) return;
+                    var mobileTarget = document.querySelector('#top_menu_collapse_mobile .offcanvas-body')
+                        || document.querySelector('#top_menu_collapse_mobile')
+                        || document.querySelector('#top_menu_collapse');
+                    if (!mobileTarget) return;
+
+                    var wrap = document.createElement('div');
+                    wrap.id = 'bsaMobileAdminMenu';
+                    wrap.className = 'bsa-mobile-admin-menu d-lg-none';
+
+                    var heading = document.createElement('div');
+                    heading.className = 'bsa-mobile-menu-title';
+                    heading.textContent = 'Menu Admin BSA';
+                    wrap.appendChild(heading);
+
+                    sidebar.querySelectorAll('nav.bsa-sidebar-nav').forEach(function (nav) {
+                        var cloned = nav.cloneNode(true);
+                        wrap.appendChild(cloned);
+                    });
+
+                    mobileTarget.insertBefore(wrap, mobileTarget.firstChild);
+                });
+            </script>
+            <t t-if="action_feedback">
+                <div id="bsaActionFeedbackData" class="d-none"
+                     t-att-data-type="action_feedback['type']"
+                     t-att-data-booking-id="action_feedback['booking_id']"
+                     t-att-data-booking-name="action_feedback['booking_name']"
+                     t-att-data-room-name="action_feedback['room_name']"
+                     t-att-data-peminjam-name="action_feedback['peminjam_name']"
+                     t-att-data-wa-url="action_feedback['wa_url']"
+                     t-att-data-msg="action_feedback.get('msg', '')"
+                     t-att-data-csrf="action_feedback.get('csrf_token', '')"/>
+                <script type="text/javascript">
+                    (window.bsaQueue = window.bsaQueue || []).push(function (SwalLib) {
+                        var el = document.getElementById('bsaActionFeedbackData');
+                        if (!el) return;
+                        var actionType = el.getAttribute('data-type');
+                        var bookingId = el.getAttribute('data-booking-id') || '';
+                        var bookingName = el.getAttribute('data-booking-name') || '-';
+                        var roomName = el.getAttribute('data-room-name') || '-';
+                        var peminjamName = el.getAttribute('data-peminjam-name') || '-';
+                        var waUrl = el.getAttribute('data-wa-url') || '';
+                        var actionMsg = el.getAttribute('data-msg') || '';
+                        var csrfToken = el.getAttribute('data-csrf') || '';
+                        var isApproved = actionType === 'approved';
+                        var isConflict = actionType === 'conflict';
+
+                        if (window.history &amp;&amp; window.history.replaceState) {
+                            var url = new URL(window.location.href);
+                            url.searchParams.delete('action_done');
+                            url.searchParams.delete('action_booking_id');
+                            url.searchParams.delete('action_msg');
+                            window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+                        }
+
+                        if (isConflict) {
+                            var canReject = bookingId &amp;&amp; bookingId !== '0';
+                            var cTitle = 'Tidak Dapat Disetujui (Jadwal Bentrok)';
+                            var cText = actionMsg || ('Ruangan ' + roomName + ' sudah memiliki jadwal yang disetujui pada rentang waktu tersebut.');
+                            var cHint = canReject ? ('Anda dapat langsung menolak pengajuan "' + bookingName + '" (#BSA-' + bookingId + ').') : 'Silakan pilih ruangan atau rentang waktu lain yang masih tersedia.';
+                            var submitReject = function () {
+                                var f = document.createElement('form');
+                                f.method = 'post';
+                                f.action = '/my/admin/booking/action';
+                                var fields = {
+                                    csrf_token: csrfToken,
+                                    booking_id: bookingId,
+                                    action_type: 'reject',
+                                    catatan: cText,
+                                    redirect_url: window.location.pathname
+                                };
+                                Object.keys(fields).forEach(function (k) {
+                                    var inp = document.createElement('input');
+                                    inp.type = 'hidden';
+                                    inp.name = k;
+                                    inp.value = fields[k];
+                                    f.appendChild(inp);
+                                });
+                                document.body.appendChild(f);
+                                f.submit();
+                            };
+
+                            if (!SwalLib) {
+                                if (confirm(cTitle + '\n' + cText + '\n\n' + cHint)) submitReject();
+                                return;
+                            }
+                            var cBox = document.createElement('div');
+                            var cp1 = document.createElement('div');
+                            cp1.textContent = cText;
+                            var cp2 = document.createElement('div');
+                            cp2.className = 'small text-muted mt-2';
+                            cp2.textContent = cHint;
+                            cBox.appendChild(cp1);
+                            cBox.appendChild(cp2);
+
+                            SwalLib.fire({
+                                icon: 'warning',
+                                title: cTitle,
+                                html: cBox,
+                                showCancelButton: !!canReject,
+                                confirmButtonText: canReject ? 'Tolak Peminjaman' : 'OK',
+                                cancelButtonText: 'Tutup',
+                                confirmButtonColor: canReject ? '#B42318' : '#4A342A',
+                                cancelButtonColor: '#7D5A44',
+                                reverseButtons: true,
+                                allowOutsideClick: false
+                            }).then(function (result) {
+                                if (result.isConfirmed &amp;&amp; canReject) {
+                                    submitReject();
+                                }
+                            });
+                            return;
+                        }
+
+                        var title = isApproved ? 'Pengajuan Berhasil Disetujui!' : 'Pengajuan Berhasil Ditolak';
+                        var mainText = isApproved
+                            ? 'Pengajuan "' + bookingName + '" (#BSA-' + bookingId + ') untuk ' + roomName + ' telah disetujui.'
+                            : 'Pengajuan "' + bookingName + '" (#BSA-' + bookingId + ') telah ditolak.';
+                        var hintText = waUrl
+                            ? 'Jangan lupa kabari pemohon (' + peminjamName + ') melalui WhatsApp.'
+                            : 'Nomor WhatsApp pemohon tidak tersedia.';
+
+                        if (!SwalLib) {
+                            alert(title + '\n' + mainText + '\n' + hintText);
+                            if (waUrl) window.open(waUrl, '_blank');
+                            return;
+                        }
+
+                        var box = document.createElement('div');
+                        var p1 = document.createElement('div');
+                        p1.textContent = mainText;
+                        var p2 = document.createElement('div');
+                        p2.className = 'small text-muted mt-2';
+                        p2.textContent = hintText;
+                        box.appendChild(p1);
+                        box.appendChild(p2);
+
+                        SwalLib.fire({
+                            icon: isApproved ? 'success' : 'info',
+                            title: title,
+                            html: box,
+                            showCancelButton: !!waUrl,
+                            confirmButtonText: waUrl ? 'Kirim WhatsApp ke Pemohon' : 'OK',
+                            cancelButtonText: 'Nanti Saja',
+                            confirmButtonColor: waUrl ? '#25D366' : '#4A342A',
+                            cancelButtonColor: '#7D5A44',
+                            reverseButtons: true,
+                            allowOutsideClick: false
+                        }).then(function (result) {
+                            if (result.isConfirmed &amp;&amp; waUrl) {
+                                window.open(waUrl, '_blank');
+                            }
+                        });
+                    });
+                </script>
+            </t>
+        </aside>
+    </template>
+
+</odoo>
